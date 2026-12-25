@@ -288,7 +288,7 @@ Localisation: tiers 1 and 2 use only hrefs, roles and data attributes, so they a
 - **Other**: `isInspectable = true` in DEBUG only; responses WebKit cannot display are cancelled (no downloads in v1); `limitsNavigationsToAppBoundDomains` stays false.
 - **Route enforcement**: `SiteCoordinator` observes `webView.url` (KVO) and also handles `route` messages; both call `decideSameDocument` and apply `.redirect` with `load`, `.reloadInPlace` with `load`. A blocked route shows a 2 s toast naming the filter.
 - **Settings changes**: `SettingsStore.onChange` -> rebuild `BridgeConfig`, replace the user script (`removeAllUserScripts` + add) for future loads, and evaluate `updateCall` in the live page.
-- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with a two-segment site switcher and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
+- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with the paste button (section 15), the current site's name, which opens the list of sites (changed 2026-12-25: a segmented control cut names off from the fourth site), and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
 
 ## 8. Tests (no account needed)
 
@@ -524,3 +524,15 @@ Without collecting data: Diagnostics already counts matches per rule, on screen 
 4. The test workflow and the publishing workflow.
 
 Later: the Following tab's selectors as parameters of the behaviour, the report button, the zero-match hint, a mirror, third-party lists, more languages.
+
+## 18. Videos start muted (2026-12-25)
+
+The user's decision: on both sites every video is silent until they turn the sound on, also after opening it. Filters `ig.mute` and `x.mute`, on by default, each one rule with the engine behaviour `quietVideos`.
+
+- It sets `muted = true` on `<video>` elements and does nothing else. It never clicks and never unmutes.
+- An unmute is the person's, and is kept, when it follows a click within 1 s on a video that was on the page before that click, or when the video is in the system's full-screen player or Picture in Picture. A new video, a new source in the same element, or a new path starts muted again.
+- Stories are the exception: one unmute lasts until the person leaves them, since every story is a new path.
+- Left alone: `<audio>`, videos smaller than 40 px (nothing on the page could turn them back on), messages (section 6, rule 1), sign-in and settings pages, and everything while filters are paused.
+- A page that unmutes the same video more than five times in a second wins; the behaviour lets that video go.
+- Known cost: a site that remembers "sound on" may show its button as on while the video is muted, so the first tap on it mutes (nothing audible) and the second one gives sound.
+- Unverified on signed-in pages. Tested on the fixture `sound.html` only.

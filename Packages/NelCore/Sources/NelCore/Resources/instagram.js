@@ -38,6 +38,10 @@ __nel.register('instagram', [
     text: ['Ad', 'Sponsored', 'Anuncio', 'Publicidad', 'Patrocinado'],
   },
 
+  // Unverified on signed-in pages. Not in messages (section 6, rule 1). In stories one unmute lasts
+  // until the person leaves them.
+  { id: 'ig.mute.videos', filter: 'ig.mute', on: '*', behavior: 'quiet' },
+
   // Unverified. `unless` keeps headers and sheets that also carry real navigation.
   {
     id: 'ig.nags.app', filter: 'ig.nags', on: '*',
@@ -57,4 +61,5 @@ __nel.register('instagram', [
   },
 ], {
   pinReel: (ctx) => ctx.pinPager(ctx.report),
+  quiet: (ctx) => ctx.quietVideos(),
 });

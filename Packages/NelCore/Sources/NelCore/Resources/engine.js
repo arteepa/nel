@@ -16,6 +16,9 @@ window.__nel = (() => {
   const WATCHDOG_MS = [4000, 12000];
   const MIN_MAIN_HEIGHT = 50;
   const STATS_EVERY_MS = 3000;
+  const UNMUTE_MS = 1000;
+  const MIN_VIDEO_PX = 40;
+  const CARRY_SOUND = ['stories']; // one unmute lasts while these pages follow one another
 
   const packs = {};
   let config = null;
@@ -30,6 +33,7 @@ window.__nel = (() => {
   let lifted = false;        // blocked-route curtain given up for this route
   let paused = false;
   let watchdogOff = false;   // the user resumed filters after a trip on this route
+  let soundCarried = false;  // the user turned the sound on in a CARRY_SOUND route
 
   let domRules = [];         // tier 2 and 3 rules active on this route
   const running = new Map(); // rule id -> { rule, handle }
@@ -261,6 +265,7 @@ window.__nel = (() => {
         },
         lift: () => dropCurtain(rule.filter),
         pinPager,
+        quietVideos,
       });
       running.set(rule.id, { rule, handle });
     });
@@ -393,6 +398,75 @@ window.__nel = (() => {
     };
   }
 
+  // Keeps videos muted until the person turns the sound on. An unmute is theirs when it comes right after
+  // a click, on a video that was already on the page before it, or from the system's full-screen player.
+  // Anything else (a new video, a new page, the site's own memory of the last choice) is muted again.
+  // It writes `muted` and nothing else, never clicks, and leaves <audio> and videos without a size alone:
+  // those have no control on the page to turn them back on.
+  function quietVideos() {
+    const videos = document.getElementsByTagName('video');
+    const met = new WeakMap();    // video -> when first met, or when it last took a new source
+    const free = new WeakSet();   // videos the person unmuted
+    const fights = new WeakMap(); // video -> { since, n }: the page keeps unmuting it
+    let clickAt = -Infinity, count = 0;
+
+    const carried = () => soundCarried && CARRY_SOUND.includes(cls);
+    function sized(v) {
+      const r = v.getBoundingClientRect();
+      return r.width >= MIN_VIDEO_PX && r.height >= MIN_VIDEO_PX;
+    }
+    // Five times in a second means the page will not let go: leave it be instead of looping.
+    function fought(v, now) {
+      let f = fights.get(v);
+      if (!f || now - f.since > 1000) fights.set(v, f = { since: now, n: 0 });
+      return ++f.n > 5;
+    }
+    function hush(v) {
+      const now = performance.now();
+      if (!met.has(v)) met.set(v, now);
+      if (v.muted || free.has(v) || carried()) return;
+      const away = v.webkitPresentationMode && v.webkitPresentationMode !== 'inline';
+      if (away || (now - clickAt < UNMUTE_MS && met.get(v) < clickAt)) {
+        free.add(v);
+        if (CARRY_SOUND.includes(cls)) soundCarried = true;
+        return;
+      }
+      if (!sized(v)) return;
+      if (fought(v, now)) { free.add(v); return; }
+      v.muted = true;
+      count++;
+    }
+    const sweep = () => { for (const v of videos) hush(v); };
+
+    // A tap that opens a video changes the address before anything else notices: catch up first, which
+    // replaces this instance with a new one that knows no click.
+    const moved = () => location.pathname !== path && syncRoute(false);
+    function onClick() {
+      if (moved()) return;
+      sweep();
+      clickAt = performance.now();
+    }
+    function onMedia(e) {
+      const v = e.target;
+      if (!(v instanceof HTMLVideoElement) || moved()) return;
+      if (e.type === 'emptied') { met.set(v, performance.now()); free.delete(v); fights.delete(v); }
+      if (v.muted && free.has(v)) { free.delete(v); soundCarried = false; }
+      hush(v);
+    }
+    const MEDIA = ['volumechange', 'play', 'playing', 'emptied', 'loadedmetadata'];
+    addEventListener('click', onClick, { capture: true, passive: true });
+    for (const type of MEDIA) document.addEventListener(type, onMedia, { capture: true, passive: true });
+    sweep();
+    return {
+      poke: sweep,
+      stop() {
+        removeEventListener('click', onClick, { capture: true });
+        for (const type of MEDIA) document.removeEventListener(type, onMedia, { capture: true });
+      },
+      count: () => count,
+    };
+  }
+
   // ---- Routes ----
 
   function matchRoute() {
@@ -411,6 +485,7 @@ window.__nel = (() => {
     path = location.pathname;
     cls = route ? route.cls : 'other';
     blocked = !!(route && route.blockedBy && enabled.has(route.blockedBy));
+    if (!CARRY_SOUND.includes(cls)) soundCarried = false;
     if (!samePath || !blocked) lifted = false;
     if (!samePath) {
       watchdogOff = false;

@@ -613,6 +613,40 @@
         }
       }
     },
+    "filter.ig.mute.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every video starts without sound, also when you open it. Turn the sound on with the video’s own button. Messages are left alone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada video empieza sin sonido, también al abrirlo. Activa el sonido con el botón del propio video. Los mensajes no se tocan."
+          }
+        }
+      }
+    },
+    "filter.ig.mute.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start videos muted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos en silencio"
+          }
+        }
+      }
+    },
     "filter.ig.nags.detail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -813,6 +847,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un video a la vez"
+          }
+        }
+      }
+    },
+    "filter.x.mute.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every video starts without sound, also when you open it. Turn the sound on with the video’s own button. Messages are left alone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada video empieza sin sonido, también al abrirlo. Activa el sonido con el botón del propio video. Los mensajes no se tocan."
+          }
+        }
+      }
+    },
+    "filter.x.mute.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start videos muted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos en silencio"
           }
         }
       }

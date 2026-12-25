@@ -14,6 +14,8 @@ nel opens each site's mobile web page inside an app and hides the parts built to
 - **Instagram:** Reels, Reels in the feed, Explore, suggested posts and accounts, "use the app" prompts, ads. You can also open on Following.
 - **X:** For You, Explore, Who to follow, moving on to the next video, app prompts, ads.
 
+Videos on both sites start muted, also when you open one, until you turn the sound on. This has its own switch too.
+
 > Early and experimental. The sites change often, so filters can stop working. nel is not affiliated with Instagram, Meta or X, and changing how their pages look may go against their terms. You use it with your own account, at your own risk.
 
 ## Privacy

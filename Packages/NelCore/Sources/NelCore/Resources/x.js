@@ -51,6 +51,9 @@
     // Seen live. In the signed-in player the path never changes, so the URL pin in Swift cannot help there.
     { id: 'x.immersive.pin', filter: 'x.immersive', on: ['media'], behavior: 'pinVideo' },
 
+    // Unverified on signed-in pages. Not in messages (section 6, rule 1).
+    { id: 'x.mute.videos', filter: 'x.mute', on: '*', behavior: 'quiet' },
+
     // Live, `BottomBar` was an empty box and the navigation was elsewhere. Both bottom-bar hooks may also be the signed-in navigation, which must stay.
     {
       id: 'x.nags.bar', filter: 'x.nags', on: '*', css: [
@@ -64,6 +67,7 @@
     },
   ], {
     pinVideo: (ctx) => ctx.pinPager(ctx.report),
+    quiet: (ctx) => ctx.quietVideos(),
 
     // Selects the Following tab: at most 3 clicks in the 3 s after the timeline first appears.
     preferFollowing(ctx) {

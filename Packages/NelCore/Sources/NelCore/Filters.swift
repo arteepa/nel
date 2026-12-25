@@ -13,6 +13,7 @@ public extension FilterID {
     static let igAds = FilterID(rawValue: "ig.ads")
     static let igFollowingFeed = FilterID(rawValue: "ig.followingFeed")
     static let igNags = FilterID(rawValue: "ig.nags")
+    static let igMute = FilterID(rawValue: "ig.mute")
 
     static let xForYou = FilterID(rawValue: "x.forYou")
     static let xExplore = FilterID(rawValue: "x.explore")
@@ -20,6 +21,7 @@ public extension FilterID {
     static let xPromoted = FilterID(rawValue: "x.promoted")
     static let xImmersive = FilterID(rawValue: "x.immersive")
     static let xNags = FilterID(rawValue: "x.nags")
+    static let xMute = FilterID(rawValue: "x.mute")
 }
 
 public struct FilterInfo: Identifiable, Sendable {
@@ -45,8 +47,8 @@ public enum FilterCatalog {
 
     public static func filters(for site: Site) -> [FilterInfo] {
         let ids: [FilterID] = switch site {
-        case .instagram: [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags]
-        case .x: [.xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags]
+        case .instagram: [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags, .igMute]
+        case .x: [.xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags, .xMute]
         }
         return ids.map {
             FilterInfo(id: $0, site: site, titleKey: "filter.\($0.rawValue).title",
