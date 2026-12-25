@@ -9,7 +9,7 @@ import XCTest
 final class WebShellTests: XCTestCase {
     private var stores: [UUID] = []
     private var window: UIWindow!
-    private var loads: [URL] = []
+    var loads: [URL] = []
     private var replacements: [Bool] = []
     private var opened: [URL] = []
 
@@ -76,12 +76,16 @@ final class WebShellTests: XCTestCase {
     }
 
     func testEveryStringExistsInBothLanguages() throws {
-        let filterKeys = Site.allCases.flatMap(FilterCatalog.filters(for:)).flatMap { [$0.titleKey, $0.detailKey] }
+        let filters = Site.allCases.flatMap(FilterSet.bundled.filters(for:))
+        XCTAssertEqual(filters.count, 15)
         let privacy = ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryAddUsageDescription"]
         var keys: [Set<String>] = []
         for language in ["en", "es"] {
             let table = try strings("Localizable", language)
-            for key in filterKeys { XCTAssertFalse((table[key] ?? "").isEmpty, "\(language) \(key)") }
+            for info in filters {
+                XCTAssertFalse((info.title[language] ?? "").isEmpty, "\(language) \(info.id.rawValue)")
+                XCTAssertFalse((info.detail[language] ?? "").isEmpty, "\(language) \(info.id.rawValue)")
+            }
             let info = try strings("InfoPlist", language)
             for key in privacy { XCTAssertFalse((info[key] ?? "").isEmpty, "\(language) \(key)") }
             keys.append(Set(table.keys))
@@ -113,7 +117,7 @@ final class WebShellTests: XCTestCase {
     func testPushStateToBlockedRouteGoesHome() async throws {
         let session = try await open("https://x.com/someone")
         loads = []
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await wait { self.loads == [Site.x.homeURL] && session.webView?.url == Site.x.homeURL && session.progress == 1 }
         XCTAssertNotNil(session.toast)
         XCTAssertNil(session.failure)
@@ -133,7 +137,7 @@ final class WebShellTests: XCTestCase {
     func testBlockedTapWhileHomeStaysPutAndExplains() async throws {
         let session = try await open("https://x.com/home")
         loads = []
-        try await js("window.kept = 1; location.href = '/explore'; 0", session)
+        try await js("window.kept = 1; location.href = '/i/trends'; 0", session)
         try await wait { session.toast != nil }
         XCTAssertEqual(loads, [])
         let kept = try await js("window.kept", session)
@@ -141,7 +145,7 @@ final class WebShellTests: XCTestCase {
     }
 
     func testSiteThatKeepsReturningToBlockedRouteEndsInError() async throws {
-        let session = makeSession(.x) { _ in "<script>history.replaceState({}, '', '/explore')</script><main>x</main>" }
+        let session = makeSession(.x) { _ in "<script>history.replaceState({}, '', '/i/trends')</script><main>x</main>" }
         session.open(Site.x.homeURL)
         try await wait { session.failure == .redirectLoop }
         // The user's load, two limited redirects, one last try at home.
@@ -262,7 +266,7 @@ final class WebShellTests: XCTestCase {
         let session = try await open("https://x.com/someone")
         session.apply(enabled: [], debug: false)
         loads = []
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(loads, [])
         session.apply(enabled: [.xExplore], debug: false)
@@ -325,7 +329,7 @@ final class WebShellTests: XCTestCase {
                 return webView.loadHTMLString("<!doctype html><body>" + html(request.url!), baseURL: request.url)
             },
             openExternally: { [weak self] in self?.opened.append($0) })
-        let session = SiteSession(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)), debug: false,
+        let session = SiteSession(site: site, enabled: Set(FilterSet.bundled.filters(for: site).map(\.id)), debug: false,
                                   dataStore: WKWebsiteDataStore(forIdentifier: id), environment: environment)
         let webView = session.makeWebViewIfNeeded()
         webView.frame = window.bounds
@@ -333,7 +337,7 @@ final class WebShellTests: XCTestCase {
         return session
     }
 
-    private func open(_ url: String) async throws -> SiteSession {
+    func open(_ url: String) async throws -> SiteSession {
         let url = URL(string: url)!
         let session = makeSession(url.host() == "x.com" ? .x : .instagram)
         session.open(url)
@@ -342,7 +346,7 @@ final class WebShellTests: XCTestCase {
     }
 
     @discardableResult
-    private func js(_ source: String, _ session: SiteSession, _ world: WKContentWorld? = nil) async throws -> Any? {
+    func js(_ source: String, _ session: SiteSession, _ world: WKContentWorld? = nil) async throws -> Any? {
         try await session.webView!.evaluateJavaScript(source, contentWorld: world ?? .page)
     }
 
@@ -355,7 +359,7 @@ final class WebShellTests: XCTestCase {
         return try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
     }
 
-    private func wait(_ timeout: TimeInterval = 30, line: UInt = #line, until condition: () -> Bool) async throws {
+    @nonobjc func wait(_ timeout: TimeInterval = 30, line: UInt = #line, until condition: () -> Bool) async throws {
         let end = Date().addingTimeInterval(timeout)
         while !condition() {
             guard Date() < end else { return XCTFail("timed out; loads: \(loads)", line: line) }

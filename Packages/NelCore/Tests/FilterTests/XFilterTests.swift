@@ -11,8 +11,8 @@ import Testing
         let page = try await Page("x-home-legacy", at: Self.x + "/home")
         #expect(await page.eventually { page.messages.contains(.behavior(id: "x.forYou", ok: true)) })
         try await page.expect(
-            hidden: ["tab-foryou", "promoted", "label-en", "label-es", "wtf-title", "wtf-user", "wtf-more", "bar", "tab-explore"],
-            visible: ["tab-following", "timeline", "tweet", "nav", "tab-home", "tab-notifications", "tab-dm"])
+            hidden: ["tab-foryou", "promoted", "label-en", "label-es", "wtf-title", "wtf-user", "wtf-more", "bar"],
+            visible: ["tab-explore", "tab-following", "timeline", "tweet", "nav", "tab-home", "tab-notifications", "tab-dm"])
         #expect(try await page.number("clicks") == 1)
         #expect(page.messages.allSatisfy { if case .tripped = $0 { false } else { true } })
     }
@@ -22,13 +22,13 @@ import Testing
         #expect(await page.eventually { page.messages.contains(.behavior(id: "x.forYou", ok: true)) })
         #expect(try await page.js("document.getElementById('tab-following').getAttribute('aria-selected') === 'true'"))
         try await page.expect(
-            hidden: ["tab-foryou", "label-en", "label-es", "wtf", "sheet", "prompt", "tab-explore"],
-            visible: ["tab-following", "tab-list", "timeline", "tweet", "bottom", "nav", "tab-home"])
+            hidden: ["tab-foryou", "label-en", "label-es", "wtf", "sheet", "prompt"],
+            visible: ["tab-explore", "tab-following", "tab-list", "timeline", "tweet", "bottom", "nav", "tab-home"])
         #expect(page.messages.allSatisfy { if case .tripped = $0 { false } else { true } })
     }
 
     @Test(arguments: [
-        (FilterID.xExplore, ["tab-explore"]), (.xWhoToFollow, ["wtf-title", "wtf-user", "wtf-more"]),
+        (FilterID.xExplore, []), (.xWhoToFollow, ["wtf-title", "wtf-user", "wtf-more"]),
         (.xPromoted, ["promoted", "label-en", "label-es"]), (.xNags, ["bar"]), (.xImmersive, []), (.xForYou, ["tab-foryou"]),
     ])
     func eachFilterHidesOnlyItsOwn(filter: FilterID, hidden: [String]) async throws {
@@ -72,8 +72,31 @@ import Testing
 
     @Test func statusPage() async throws {
         let page = try await Page("x-status", at: Self.x + "/someone/status/123")
-        try await page.expect(hidden: ["promoted", "wtf-title", "wtf-user", "wtf-more", "tab-explore"],
-                              visible: ["tweet", "timeline", "navbar"])
+        try await page.expect(hidden: ["promoted", "wtf-title", "wtf-user", "wtf-more"],
+                              visible: ["tab-explore", "tweet", "timeline", "navbar"])
+    }
+
+    @Test func exploreKeepsOnlySearch() async throws {
+        let feed = ["tabs", "trend", "news", "post", "spinner"]
+        let kept = ["search", "suggestion", "suggestion-cell", "nav", "tab-home", "tab-explore"]
+        for path in ["/explore", "/explore/tabs/trending"] {
+            let page = try await Page("x-explore", at: Self.x + path)
+            try await page.expect(hidden: feed, visible: kept)
+            #expect(page.messages.contains(.route(path: path, cls: .explore, blocked: false)))
+        }
+        // Results and their own tabs are what the person asked for.
+        let results = try await Page("x-explore", at: Self.x + "/search?q=a")
+        try await results.expect(visible: feed + kept)
+        let off = try await Page("x-explore", at: Self.x + "/explore", enabled: [.xNags])
+        try await off.expect(visible: feed + kept)
+    }
+
+    /// Emptying Explore is the point, so the watchdog must not bring it back.
+    @Test func emptiedExploreIsNotPaused() async throws {
+        let page = try await Page("x-explore", at: Self.x + "/explore")
+        try await page.pause(6)
+        try await page.expect(hidden: ["trend", "post"], visible: ["search"])
+        #expect(page.messages.allSatisfy { if case .tripped = $0 { false } else { true } })
     }
 
     @Test func followerListsStay() async throws {

@@ -4,7 +4,7 @@ import XCTest
 
 final class NavigationPolicyTests: XCTestCase {
     private func policy(_ site: Site, off: Set<FilterID> = []) -> NavigationPolicy {
-        NavigationPolicy(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)).subtracting(off))
+        NavigationPolicy(site: site, enabled: Set(FilterSet.bundled.filters(for: site).map(\.id)).subtracting(off))
     }
 
     private func url(_ s: String) -> URL { URL(string: s)! }
@@ -57,7 +57,7 @@ final class NavigationPolicyTests: XCTestCase {
         """)
         let firstMatch = try XCTUnwrap(js.objectForKeyedSubscript("firstMatch"))
         for site in Site.allCases {
-            let table = NavigationPolicy.routeTable(for: site)
+            let table = FilterSet.bundled.routes(for: site)
             var used = Set<Int>()
             for c in RouteCase.all(for: site) {
                 let path = String(c.path.prefix { $0 != "?" })
@@ -71,7 +71,7 @@ final class NavigationPolicyTests: XCTestCase {
     }
 
     func testSingleFilterOffOnlyFreesItsRoute() {
-        XCTAssertEqual(policy(.x, off: [.xExplore]).decide(request("https://x.com/explore")), .allow)
+        XCTAssertEqual(policy(.x, off: [.xExplore]).decide(request("https://x.com/i/trends")), .allow)
         XCTAssertNil(policy(.x, off: [.xImmersive]).pinKey(for: url("https://x.com/a/status/1/video/1")))
         let ig = policy(.instagram, off: [.igReels])
         XCTAssertEqual(ig.decide(request("https://www.instagram.com/reels/")), .allow)
@@ -124,8 +124,8 @@ final class NavigationPolicyTests: XCTestCase {
         XCTAssertEqual(p.decide(request("http://x.com/a/status/1", tap: true, from: "https://x.com/home")), .reloadInPlace(url(post)))
         XCTAssertEqual(p.decide(request("https://twitter.com/a/status/1")), .allow)
         XCTAssertEqual(p.decide(request(post, main: false, new: true, from: "https://x.com/home")), .reloadInPlace(url(post)))
-        XCTAssertEqual(p.decide(request("https://mobile.twitter.com/explore")), .redirect(Site.x.homeURL))
-        XCTAssertEqual(p.decide(request("https://X.com/explore", new: true)), .redirect(Site.x.homeURL))
+        XCTAssertEqual(p.decide(request("https://mobile.twitter.com/i/trends")), .redirect(Site.x.homeURL))
+        XCTAssertEqual(p.decide(request("https://X.com/i/trends", new: true)), .redirect(Site.x.homeURL))
         XCTAssertEqual(policy(.instagram).decide(request("https://instagram.com/reels/abc")), .redirect(url("https://www.instagram.com/reel/abc/")))
     }
 
@@ -141,7 +141,7 @@ final class NavigationPolicyTests: XCTestCase {
 
     func testRedirectToCurrentPage() {
         // Blocked: stay on home instead of loading the blocked page.
-        XCTAssertEqual(policy(.x).decide(request("https://x.com/explore", tap: true, from: "https://x.com/home")), .cancel)
+        XCTAssertEqual(policy(.x).decide(request("https://x.com/i/trends", tap: true, from: "https://x.com/home")), .cancel)
         // Rewritten: keep rewriting, so Home always means Following. RedirectLimiter breaks real loops.
         let following = "https://www.instagram.com/?variant=following"
         XCTAssertEqual(policy(.instagram).decide(request("https://www.instagram.com/", from: following)), .redirect(url(following)))

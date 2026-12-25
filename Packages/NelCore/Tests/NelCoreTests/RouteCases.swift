@@ -58,8 +58,8 @@ struct RouteCase {
         .init("/sessions/new", .auth), .init("/session", .auth), .init("/loginfan", .profile),
         .init("/settings", .settings), .init("/settings/account", .settings), .init("/settingsfan", .profile),
         .init("/home", .home), .init("/home/", .home), .init("/home?x=1", .home), .init("/homefan", .profile),
-        .init("/explore", .explore, .block), .init("/explore/", .explore, .block),
-        .init("/explore/tabs/for-you", .explore, .block), .init("/explore?x=1", .explore, .block),
+        .init("/explore", .explore), .init("/explore/", .explore),
+        .init("/explore/tabs/for-you", .explore), .init("/explore?x=1", .explore),
         .init("/i/trends", .explore, .block), .init("/i/trends/1", .explore, .block),
         .init("/explorer", .profile),
         .init("/search", .search), .init("/search?q=cats&f=user", .search), .init("/search/", .search),
@@ -69,6 +69,7 @@ struct RouteCase {
         .init("/compose/post", .compose), .init("/intent/post?text=a", .compose), .init("/intent/follow", .compose),
         .init("/a/status/12/video/1", .media, pin: "video:12"), .init("/a/status/12/photo/2", .media, pin: "video:12"),
         .init("/a/status/12/photo/2?s=20", .media, pin: "video:12"),
+        // The signed-in player, seen live 2026-12-23. Its path keeps the first video's id while the pager moves on.
         .init("/a/status/12/mediaViewer?currentTweet=34&currentTweetUser=b", .media, pin: "video:12"),
         .init("/a/status/12/mediaviewer", .media, pin: "video:12"),
         .init("/i/videos/34", .media, pin: "video:34"), .init("/i/video/34", .media, pin: "video:34"),
@@ -76,7 +77,10 @@ struct RouteCase {
         .init("/a/status/12/likes", .post),
         .init("/someone", .profile), .init("/someone/with_replies", .profile), .init("/i/bookmarks", .profile),
         .init("/i/lists/1", .profile), .init("/i/communities/1", .profile), .init("/i/user/1", .profile),
-        .init("/i/jf/onboarding/web", .other), .init("/i/unknown", .other), .init("/i/", .other), .init("/ivan", .profile),
+        // X's own pages, sign-in steps among them. Unknown ones get no filters.
+        .init("/i/jf/onboarding/web", .other), .init("/i/unknown", .other), .init("/i/", .other),
+        .init("/i", .other), .init("/i/anything", .other), .init("/i/bookmarksfan", .other), .init("/i/videos", .other),
+        .init("/i/status", .other), .init("/i/bookmarks/all", .profile), .init("/i/videos/123", .media, pin: "video:123"), .init("/ivan", .profile),
         .init("/", .other), .init("", .other),
     ]
 }

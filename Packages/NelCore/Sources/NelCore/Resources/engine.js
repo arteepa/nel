@@ -106,9 +106,8 @@ window.__nel = (() => {
   }
   const isSafe = (selector) => parse(selector).every((s) => s.full && isSafeSubject(s.subject));
 
-  function register(site, rules, behaviors) {
-    const pack = packs[site] || (packs[site] = { rules: [], behaviors: {}, rejected: [] });
-    Object.assign(pack.behaviors, behaviors);
+  function register(site, rules) {
+    const pack = packs[site] || (packs[site] = { rules: [], rejected: [] });
     for (const rule of rules) {
       const hides = [].concat(rule.css || [], rule.up || [], rule.curtain || []);
       const ok = rule.id && rule.filter && rule.on && hides.every(isSafe) && (!rule.match || rule.up);
@@ -255,7 +254,7 @@ window.__nel = (() => {
   }
   function startBehavior(rule) {
     guarded(rule, () => {
-      const handle = packs[config.site].behaviors[rule.behavior]({
+      const handle = BEHAVIORS[rule.behavior]({
         report: (ok) => post({ type: 'behavior', id: rule.filter, ok }),
         // Always timed: the timer exists before the curtain does.
         curtain: (ms) => {
@@ -264,10 +263,6 @@ window.__nel = (() => {
           ensureState();
         },
         lift: () => dropCurtain(rule.filter),
-        pinPager,
-        quietVideos,
-        // The first small element under `match` whose whole text is one of `text`, as tier 3 reads it.
-        labelled: (match, text) => [...document.querySelectorAll(match)].find((el) => isMatch({ match, text }, el)) || null,
       });
       running.set(rule.id, { rule, handle });
     });
@@ -469,6 +464,117 @@ window.__nel = (() => {
     };
   }
 
+  // Selects the Following tab: at most 3 clicks in the 3 s after the timeline first appears.
+  function preferFollowing(ctx) {
+    const born = Date.now();
+    let seen = 0, clicks = 0, lastClick = 0, done = false;
+
+    function followingTab() {
+      const known = document.querySelector('[data-pinned-timeline="following"]');
+      if (known) return known.closest('[role="tab"]') || known.querySelector('[role="tab"]') || known;
+      const tab = document.querySelector('[role="tablist"]')?.querySelectorAll('[role="tab"]')[1];
+      const link = tab?.closest('a[href]');
+      return !tab || (link && link.pathname !== '/home') ? null : tab;
+    }
+    function finish(ok) {
+      done = true;
+      ctx.lift();
+      if (ok !== null) ctx.report(ok);
+    }
+
+    // Covers `main section` only, so it shows nothing blank until the timeline itself exists.
+    ctx.curtain(15000);
+    return {
+      poke() {
+        if (done) return;
+        const now = Date.now();
+        const tab = followingTab();
+        if (tab?.getAttribute('aria-selected') === 'true') return finish(true);
+        if (!seen && (tab || document.querySelector('main section'))) {
+          seen = now;
+          ctx.curtain(3000);
+        }
+        if (seen && now - seen >= 3000) return finish(false);
+        if (!seen && now - born >= 15000) return finish(null); // not a timeline
+        if (tab && clicks < 3 && now - lastClick >= 900) {
+          clicks++;
+          lastClick = now;
+          tab.click();
+        }
+      },
+      count: () => (followingTab() ? 1 : 0),
+    };
+  }
+
+  // Instagram's signed-out front page (section 20): a large "Open Instagram" button that tries to leave for
+  // the app, which nel refuses, above a small "Log in". Hides the first, gives its look to the second and
+  // opens it once. The only behaviour that writes styles: inline, on the hidden button, "Log in" and its
+  // descendants, and the line around it; `stop` puts them back. The Spanish labels are guesses.
+  // Once per document, so Back from the sign-in page does not bounce.
+  let openedLogIn = false;
+  function landing() {
+    const OPEN = ['Open Instagram', 'Abrir Instagram'];
+    const LOGIN = ['Log in', 'Iniciar sesión', 'Entrar'];
+    const touched = new Map(); // element -> its style attribute before
+    let open = null, login = null;
+
+    const BUTTON = 'button, [role="button"], a';
+    // The element holding the label, and the button around it.
+    function find(labels) {
+      const match = `main :is(${BUTTON}), main :is(${BUTTON}) *`;
+      // The same exact-text test as tier 3.
+      const leaf = [...document.querySelectorAll(match)].find((el) => isMatch({ match, text: labels }, el));
+      const el = leaf?.closest(BUTTON);
+      return el && !el.closest('form, nav') && !el.querySelector('input, textarea, select') ? { el, leaf } : null;
+    }
+    function set(el, props) {
+      if (!touched.has(el)) touched.set(el, el.getAttribute('style'));
+      for (const [name, value] of Object.entries(props)) el.style.setProperty(name, value, 'important');
+    }
+    function restore() {
+      for (const [el, style] of touched) {
+        // WebKit can report an emptied inline style as "" where there was no attribute.
+        if (style) el.setAttribute('style', style); else el.removeAttribute('style');
+      }
+      touched.clear();
+      open = login = null;
+    }
+    function dress(from, leaf, to) {
+      const box = from.getBoundingClientRect();
+      const skin = [from, ...from.querySelectorAll('*')].map((el) => getComputedStyle(el))
+        .find((s) => !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+      if (!skin || box.width < 1) return;
+      const type = getComputedStyle(leaf);
+      set(to, {
+        display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'box-sizing': 'border-box',
+        width: `${box.width}px`, height: `${box.height}px`, padding: '0', margin: '0 auto', 'text-decoration': 'none',
+        'background-color': skin.backgroundColor, 'border-radius': skin.borderRadius, color: type.color,
+        'font-size': type.fontSize, 'font-weight': type.fontWeight, 'line-height': type.lineHeight,
+      });
+      for (const child of to.querySelectorAll('*')) set(child, { color: type.color });
+      // What is left of the line ("or sign up") goes under the button, centred.
+      const line = to.parentElement;
+      if (line && !line.contains(from) && !line.matches('main, body')) set(line, { 'justify-content': 'center', 'text-align': 'center' });
+    }
+    function poke() {
+      if (open?.isConnected && open.style.display === 'none' && login?.isConnected) return;
+      restore();
+      const from = find(OPEN);
+      if (!from) return;
+      const to = find(LOGIN)?.el;
+      if (to && !from.el.contains(to) && !to.contains(from.el)) { dress(from.el, from.leaf, to); login = to; }
+      set(from.el, { display: 'none' });
+      open = from.el;
+      // The front page is only a step before signing in: take it for the person, once (section 20).
+      if (login && !openedLogIn) { openedLogIn = true; login.click(); }
+    }
+    poke();
+    return { poke, stop: restore, count: () => (open ? 1 : 0) };
+  }
+
+  // The only behaviours there are; rules ask for one by name. Keep in step with `Engine.behaviors` in Swift.
+  const BEHAVIORS = { pinPager: (ctx) => pinPager(ctx.report), preferFollowing, quietVideos: () => quietVideos(), landing };
+
   // ---- Routes ----
 
   function matchRoute() {
@@ -564,7 +670,7 @@ window.__nel = (() => {
       else if (rule.match) counts[rule.id] = 0;
       else {
         counts[rule.id] = 0;
-        for (const s of rule.css) {
+        for (const s of rule.css || []) {
           try { counts[rule.id] += document.querySelectorAll(s).length; } catch (_) { /* reported at boot */ }
         }
       }

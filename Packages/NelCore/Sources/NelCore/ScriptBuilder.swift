@@ -4,15 +4,17 @@ public enum ScriptBuilder {
     public static let worldName = "nel"
     public static let handlerName = "nel"
 
-    /// Engine, site pack and boot call, wrapped so that nothing runs (and `window.__nel` stays
+    /// Engine, the site's rules and boot call, wrapped so that nothing runs (and `window.__nel` stays
     /// undefined) on hosts the site does not own, such as a Facebook login page.
-    public static func userScriptSource(config: BridgeConfig) throws -> String {
+    /// Pass the `FilterSet` that `config` was made from. Rules this engine cannot run are not in it, and what
+    /// is emitted is encoded here from typed values: a file's own bytes never reach the script.
+    public static func userScriptSource(config: BridgeConfig, filters: FilterSet = .bundled) throws -> String {
         guard let site = Site(rawValue: config.site) else { throw CocoaError(.coderInvalidValue) }
         return """
         (function () {
         if (!\(try json(site.appHosts.sorted())).includes(location.hostname)) return;
         \(try resource("engine"))
-        \(try resource(site.rawValue))
+        __nel.register(\(try json(site.rawValue)), \(try json(filters.rules(for: site).map(\.forPage))));
         __nel.boot(\(try json(config)));
         })();
         """
