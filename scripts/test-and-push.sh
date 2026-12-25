@@ -26,6 +26,9 @@ if [ -n "$(git ls-remote origin "refs/tested/$tree")" ]; then
 else
   sim=${SIM:-$(xcrun simctl list devices available | grep -E '^ +nel tests \(' | grep -m1 -oE '[0-9A-F-]{36}' || true)}
   [ -n "$sim" ] || sim=$(xcrun simctl create "nel tests" "iPhone 17")
+  filters=Packages/NelCore/Sources/NelCore/Resources/filters.json
+  swift run --package-path Packages/NelCore nel-filters validate "$filters"
+  swift run --package-path Packages/NelCore nel-filters lint "$filters"
   (cd Packages/NelCore && swift test)
   xcodegen generate
   xcodebuild test -quiet -project Nel.xcodeproj -scheme Nel \

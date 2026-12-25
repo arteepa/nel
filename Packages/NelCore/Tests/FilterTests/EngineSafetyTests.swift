@@ -260,15 +260,14 @@ import WebKit
 
     // MARK: Source
 
-    @Test(arguments: ["engine", "instagram", "x"])
-    func scriptsUseNoForbiddenAPI(name: String) throws {
+    @Test func scriptUsesNoForbiddenAPI() throws {
         let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/NelCore/Resources")
-        let source = try String(contentsOf: folder.appending(path: "\(name).js"), encoding: .utf8)
+        let source = try String(contentsOf: folder.appending(path: "engine.js"), encoding: .utf8)
         for banned in ["fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "document.cookie", "localStorage",
                        "sessionStorage", "indexedDB", "innerText", "innerHTML", "eval(", ".value;", ".value)"] {
-            #expect(!source.contains(banned), "\(banned) in \(name).js")
+            #expect(!source.contains(banned), "\(banned) in engine.js")
         }
-        #expect(source.components(separatedBy: "textContent").count - 1 == (name == "engine" ? 1 : 0))
-        #expect(source.components(separatedBy: "postMessage").count - 1 == (name == "engine" ? 1 : 0))
+        #expect(source.components(separatedBy: "textContent").count - 1 == 1)
+        #expect(source.components(separatedBy: "postMessage").count - 1 == 1)
     }
 }

@@ -17,24 +17,37 @@ Do not attach screenshots of a signed-in page, page source, or addresses that na
 
 ## Fix or add a filter
 
-Filters live in `Packages/NelCore/Sources/NelCore/Resources/` (`instagram.js`, `x.js`; `engine.js` runs them). Read sections 5 and 6 of [`docs/PLAN.md`](docs/PLAN.md) first; sections 12 to 17 override earlier ones.
+Filters are data. They live in one file, `Packages/NelCore/Sources/NelCore/Resources/filters.json`; `engine.js`, beside it, runs them. For each site the file lists the switches shown in Settings (`filters`), the page types (`routes`) and the `rules`.
+
+A rule has an `id`, the `filter` it belongs to and the page types it runs `on`, plus one of these:
+
+- `css`: selectors to hide.
+- `match` and `up`: find an element, hide the ancestor. Add `text` to match only elements with that exact label.
+- `behavior`: the name of something built into the app. A new behaviour is app code, not a filter.
+
+Sections 5 and 17 of [`docs/PLAN.md`](docs/PLAN.md) have the details, and section 6 the safety rules. Read them first; sections 12 to 18 override earlier ones.
 
 The rules that matter most:
 
 - A filter only hides things. It never clicks for the user, reads text into the app, or sends anything anywhere.
 - Sign-in, settings and message pages get no rules.
 - Select by link address, role or data attribute. Never by generated class names; they change every week.
-- Use a text label only when nothing else exists, and give it in English and Spanish.
-- Say in a comment whether you saw the rule work on the real site, signed in, and in which language. "Unverified" is an acceptable answer.
+- Use a text label only when nothing else exists, and give it in English and Spanish. The `title` and `detail` of a filter also need both.
+- Say in the rule's `note` whether you saw the rule work on the real site, signed in, and in which language. "Unverified" is an acceptable answer.
 - Every rule change comes with a fixture and a test in `Packages/NelCore/Tests/FilterTests/`.
 - Fixtures are written by hand and hold structure only. Do not paste markup, scripts or text from the sites, and nothing from your own account.
 - Do not copy rules from other filter lists. Most use licenses that do not fit this one.
 
-Run the tests before you open a pull request. No account is needed.
+Check the file and run the tests before you open a pull request. No account is needed.
 
 ```sh
-cd Packages/NelCore && swift test
+cd Packages/NelCore
+swift run nel-filters validate Sources/NelCore/Resources/filters.json
+swift run nel-filters lint Sources/NelCore/Resources/filters.json
+swift test
 ```
+
+Do not change `version` or `filters.json.sig`. The maintainer raises the version and signs the file after the merge, and only then does it reach phones. Until that happens the checks may show a notice about the version or the signature; it does not block your pull request.
 
 The app's own tests run on a simulator:
 
@@ -53,14 +66,14 @@ Not yet. Each site is permanent upkeep, and someone with an account has to check
 
 - Anything that reads, stores, logs or sends credentials, cookies, messages or page content.
 - Anything that gets past a CAPTCHA, a sign-in check or a block the site puts up.
-- Network code, analytics or third-party dependencies.
+- Network code, analytics or third-party dependencies. The one request the app itself may make is the filter update check described in section 17 of [`docs/PLAN.md`](docs/PLAN.md).
 - Downloading posts, photos or videos.
 - A changed bundle ID or `Site.dataStoreID`: both sign people out.
 - Personal data: team IDs, device IDs, account names.
 
 ## How review works
 
-- Changes reach `main` through a pull request with passing checks.
-- The maintainer reads every line of JavaScript, because it runs inside signed-in pages. Small pull requests get read sooner.
-- User-facing text goes in `App/Localizable.xcstrings`, in English and Spanish, and follows the voice in [`docs/BRAND.md`](docs/BRAND.md).
+- Changes reach `main` through a pull request with passing checks. The exception is the maintainer's commit that raises the filter version and signs the file.
+- The maintainer reads every line of JavaScript and every line of `filters.json`, because both act inside signed-in pages. Small pull requests get read sooner.
+- User-facing text goes in `App/Localizable.xcstrings` (a filter's name and description, in `filters.json`), in English and Spanish, and follows the voice in [`docs/BRAND.md`](docs/BRAND.md).
 - By contributing you agree that your work is released under the [MIT license](LICENSE).

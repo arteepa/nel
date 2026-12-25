@@ -52,19 +52,26 @@ final class SiteSession {
     var progress = 1.0
 
     @ObservationIgnored var onSwitchSite: ((Site, URL) -> Void)?
+    @ObservationIgnored var onTrip: ((Trip) -> Void)?
     @ObservationIgnored let environment: SessionEnvironment
-    @ObservationIgnored private(set) var policy: NavigationPolicy
-    @ObservationIgnored private var config: BridgeConfig
+    /// What the open page runs with.
+    @ObservationIgnored private var live: Setup
+    /// What the next full page load will run with; its user script is already installed.
+    @ObservationIgnored private var next: Setup
+    /// The filters were replaced while pages were open, so Back can bring one with the old script to life.
+    @ObservationIgnored private(set) var hasOldPages = false
+    /// One value per full page load.
+    @ObservationIgnored private var page = UUID()
     @ObservationIgnored private let dataStore: WKWebsiteDataStore
     @ObservationIgnored private var coordinator: SiteCoordinator?
 
-    init(site: Site, enabled: Set<FilterID>, debug: Bool, dataStore: WKWebsiteDataStore,
+    init(site: Site, filters: FilterSet = .bundled, enabled: Set<FilterID>, debug: Bool, dataStore: WKWebsiteDataStore,
          environment: SessionEnvironment = .live) {
         self.site = site
         self.dataStore = dataStore
         self.environment = environment
-        policy = NavigationPolicy(site: site, enabled: enabled)
-        config = BridgeConfig(site: site, enabled: enabled, debug: debug)
+        live = Setup(site: site, filters: filters, enabled: enabled, debug: debug)
+        next = live
     }
 
     // MARK: - Lifecycle
@@ -78,9 +85,10 @@ final class SiteSession {
     @discardableResult
     func makeWebViewIfNeeded() -> WKWebView {
         if let webView { return webView }
+        live = next
+        hasOldPages = false
         let coordinator = SiteCoordinator(session: self)
-        let webView = WebViewFactory.make(site: site, dataStore: dataStore, script: WebViewFactory.userScript(for: config),
-                                          handler: coordinator)
+        let webView = WebViewFactory.make(site: site, dataStore: dataStore, script: next.userScript, handler: coordinator)
         coordinator.attach(to: webView)
         self.coordinator = coordinator
         self.webView = webView
@@ -145,18 +153,54 @@ final class SiteSession {
         evaluate(ScriptBuilder.pauseCall(paused))
     }
 
-    // MARK: - Settings
+    // MARK: - Filters and settings
 
+    /// One set of filters with the choices made in Settings. The policy, the configuration and the script always
+    /// come from the same set, so they are only ever replaced together.
+    private struct Setup {
+        let policy: NavigationPolicy
+        let config: BridgeConfig
+
+        init(site: Site, filters: FilterSet, enabled: Set<FilterID>, debug: Bool) {
+            policy = NavigationPolicy(site: site, enabled: enabled, filters: filters)
+            config = BridgeConfig(site: site, enabled: enabled, debug: debug, filters: filters)
+        }
+
+        @MainActor var userScript: WKUserScript? { WebViewFactory.userScript(for: config, filters: policy.filters) }
+    }
+
+    /// For what happens inside the open page. Its script runs the same filters.
+    var policy: NavigationPolicy { live.policy }
+
+    /// For full navigations: they end in a new page, which runs the newest filters.
+    var nextPolicy: NavigationPolicy { next.policy }
+
+    /// Takes effect in the open page at once.
     func apply(enabled: Set<FilterID>, debug: Bool) {
-        policy = NavigationPolicy(site: site, enabled: enabled)
-        config = BridgeConfig(site: site, enabled: enabled, debug: debug)
+        // A filter that newer filters no longer have keeps its value until this page is gone.
+        let known = Set(next.policy.filters.filters(for: site).map(\.id))
+        let retired = Set(live.config.enabled.map(FilterID.init)).subtracting(known)
+        live = Setup(site: site, filters: live.policy.filters, enabled: enabled.union(retired), debug: debug)
+        next = Setup(site: site, filters: next.policy.filters, enabled: enabled, debug: debug)
         if !debug { diagnostics.stats = [:] }
-        guard let webView else { return }
-        let controller = webView.configuration.userContentController
-        controller.removeAllUserScripts()
-        if let script = WebViewFactory.userScript(for: config) { controller.addUserScript(script) }
-        evaluate(ScriptBuilder.updateCall(config: config))
+        guard webView != nil else { return }
+        replaceUserScript()
+        evaluate(ScriptBuilder.updateCall(config: live.config))
         coordinator?.checkCurrentURL()
+    }
+
+    /// Takes effect at the next full page load. The open page keeps its script, and the policy that goes with it.
+    func use(_ filters: FilterSet, enabled: Set<FilterID>, debug: Bool) {
+        next = Setup(site: site, filters: filters, enabled: enabled, debug: debug)
+        guard webView != nil else { return live = next }
+        hasOldPages = true
+        replaceUserScript()
+    }
+
+    private func replaceUserScript() {
+        guard let controller = webView?.configuration.userContentController else { return }
+        controller.removeAllUserScripts()
+        if let script = next.userScript { controller.addUserScript(script) }
     }
 
     /// Only ever called with the fixed `ScriptBuilder` calls; results are ignored.
@@ -166,14 +210,27 @@ final class SiteSession {
 
     // MARK: - Reported by the coordinator
 
+    /// Something a safety stop reports. Says nothing about the page itself.
+    struct Trip {
+        let emptiedPage: Bool
+        /// Version of the filters the page runs.
+        let version: Int
+        let page: UUID
+    }
+
     func pageCommitted() {
+        live = next
+        page = UUID()
         failure = nil
         isPaused = false
         diagnostics = Diagnostics(refused: diagnostics.refused)
     }
 
-    /// The page script already paused itself.
-    func pausedByWatchdog() { isPaused = true }
+    /// - emptiedPage: the page script already paused itself. Other trips switch off a single rule.
+    func tripped(emptiedPage: Bool) {
+        if emptiedPage { isPaused = true }
+        onTrip?(Trip(emptiedPage: emptiedPage, version: policy.filters.version, page: page))
+    }
 
     func showToast(_ message: String) {
         toast = Toast(message: message)

@@ -15,6 +15,7 @@ concurrency:
 
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  FILTERS: Packages/NelCore/Sources/NelCore/Resources/filters.json
 
 jobs:
   changes:
@@ -60,6 +61,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the filter file
+        run: |
+          swift run --package-path Packages/NelCore nel-filters validate "$FILTERS"
+          swift run --package-path Packages/NelCore nel-filters lint "$FILTERS"
+      # The maintainer raises the version and signs after the merge, so this step only informs.
+      # publish-filters.yml is where both are required.
+      - name: Report the version and signature
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ] &&
+             git fetch --quiet --depth=1 origin "refs/heads/$BASE_REF" &&
+             git cat-file -e "FETCH_HEAD:$FILTERS"; then
+            git show "FETCH_HEAD:$FILTERS" > "$RUNNER_TEMP/base-filters.json"
+            if ! swift run --package-path Packages/NelCore nel-filters lint "$FILTERS" --base "$RUNNER_TEMP/base-filters.json"; then
+              echo "::notice title=Filter version::The filter file does not pass the comparison with $BASE_REF. If only the version is missing, leave it: the maintainer raises it after the merge."
+            fi
+          fi
+          if [ -f "$FILTERS.sig" ] &&
+             ! swift run --package-path Packages/NelCore nel-filters verify "$FILTERS" "$FILTERS.sig"; then
+            echo "::notice title=Filter signature::The signature does not match the filter file. The maintainer signs after the merge; nothing to do here."
+          fi
       - name: Run package tests
         working-directory: Packages/NelCore
         run: swift test

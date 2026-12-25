@@ -62,7 +62,7 @@ body:
     id: versions
     attributes:
       label: nel and iOS versions
-      description: The commit or date you built nel from, and your iOS version.
-      placeholder: built on 2026-12-25, iOS 27.2
+      description: The commit or date you built nel from, the filter version shown in Settings, and your iOS version.
+      placeholder: built on 2026-12-25, filters 2026122501, iOS 27.2
     validations:
       required: true

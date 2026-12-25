@@ -12,12 +12,13 @@ struct SettingsView: View {
             Form {
                 ForEach(Site.allCases) { site in
                     Section {
-                        ForEach(FilterCatalog.filters(for: site)) { FilterRow(model: model, info: $0) }
+                        ForEach(model.filters.filters(for: site)) { FilterRow(model: model, info: $0) }
                         clearButton(for: site)
                     } header: {
                         Text(verbatim: site.displayName)
                     }
                 }
+                FiltersSection(model: model)
                 Section {
                     NavigationLink("diagnostics.title") { DiagnosticsView(model: model) }
                 } footer: {
@@ -72,11 +73,18 @@ private struct FilterRow: View {
     var body: some View {
         Toggle(isOn: Binding(get: { model.isEnabled(info.id) }, set: { model.setEnabled($0, for: info.id) })) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.string(info.titleKey))
-                Text(L10n.string(info.detailKey))
+                title
+                Text(verbatim: info.detail(for: L10n.language))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// One text, so that the mark wraps with the title at large sizes and VoiceOver reads both.
+    private var title: Text {
+        let title = Text(verbatim: info.title(for: L10n.language))
+        guard model.isNew(info.id) else { return title }
+        return title + Text(verbatim: "  ") + Text("filters.new").font(.caption.weight(.semibold)).foregroundStyle(.tint)
     }
 }

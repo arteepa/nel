@@ -29,26 +29,17 @@ public struct NavRequest: Sendable {
 public struct NavigationPolicy {
     private static let storeHosts: Set<String> = ["apps.apple.com", "itunes.apple.com", "play.google.com"]
     private static let ssoHosts: Set<String> = ["accounts.google.com", "appleid.apple.com"]
-    private static let compiled: [Site: [(rule: RouteRule, regex: NSRegularExpression)]] =
-        Dictionary(uniqueKeysWithValues: Site.allCases.map { site in
-            // Patterns are constants covered by tests, so a failure here is a programming error.
-            (site, routeTable(for: site).map { ($0, try! NSRegularExpression(pattern: $0.pattern)) })
-        })
 
+    public let filters: FilterSet
     private let site: Site
     private let enabled: Set<FilterID>
+    private let routes: [CompiledRoute]
 
-    public init(site: Site, enabled: Set<FilterID>) {
+    public init(site: Site, enabled: Set<FilterID>, filters: FilterSet = .bundled) {
+        self.filters = filters
         self.site = site
         self.enabled = enabled
-    }
-
-    /// First match wins; no match means `.other`.
-    public static func routeTable(for site: Site) -> [RouteRule] {
-        switch site {
-        case .instagram: RouteTables.instagram
-        case .x: RouteTables.x
-        }
+        routes = filters.compiledRoutes(for: site)
     }
 
     /// `.other` for any URL that is not on one of the site's own hosts.
@@ -129,9 +120,9 @@ public struct NavigationPolicy {
         let raw = URLComponents(url: url, resolvingAgainstBaseURL: true)?.percentEncodedPath ?? ""
         let path = raw.isEmpty ? "/" : raw
         let range = NSRange(path.startIndex..., in: path)
-        for (rule, regex) in Self.compiled[site] ?? [] {
-            if let result = regex.firstMatch(in: path, range: range) {
-                return Match(rule: rule, path: path, result: result)
+        for route in routes {
+            if let result = route.regex.firstMatch(in: path, range: range) {
+                return Match(rule: route.rule, path: path, result: result)
             }
         }
         return nil
