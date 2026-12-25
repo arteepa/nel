@@ -37,7 +37,7 @@ struct RootView: View {
                 if session.isPaused { PausedBanner { session.setPaused(false) } }
             }
         }
-        .sheet(isPresented: $showsSettings) { SettingsView(model: model) }
+        .sheet(isPresented: $showsSettings, onDismiss: model.settingsClosed) { SettingsView(model: model) }
         .alert("notice.sso.title", isPresented: $session.showsSignInNotice) {
             Button("common.ok", role: .cancel) {}
         } message: {
@@ -46,11 +46,14 @@ struct RootView: View {
         .onAppear(perform: start)
         .onChange(of: model.selected) { model.current.activate() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.current.activate() }
+            guard phase == .active else { return }
+            model.current.activate()
+            Task { await model.checkFilters() }
         }
     }
 
     private func start() {
+        Task { await model.checkFilters() }
         #if DEBUG
         // simctl launch <device> local.nel.app -debugOpenURL https://x.com/explore
         if let text = UserDefaults.standard.string(forKey: "debugOpenURL"), let target = SiteLinks.debugTarget(text) {

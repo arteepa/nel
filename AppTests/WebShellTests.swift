@@ -9,7 +9,7 @@ import XCTest
 final class WebShellTests: XCTestCase {
     private var stores: [UUID] = []
     private var window: UIWindow!
-    private var loads: [URL] = []
+    var loads: [URL] = []
     private var replacements: [Bool] = []
     private var opened: [URL] = []
 
@@ -337,7 +337,7 @@ final class WebShellTests: XCTestCase {
         return session
     }
 
-    private func open(_ url: String) async throws -> SiteSession {
+    func open(_ url: String) async throws -> SiteSession {
         let url = URL(string: url)!
         let session = makeSession(url.host() == "x.com" ? .x : .instagram)
         session.open(url)
@@ -346,7 +346,7 @@ final class WebShellTests: XCTestCase {
     }
 
     @discardableResult
-    private func js(_ source: String, _ session: SiteSession, _ world: WKContentWorld? = nil) async throws -> Any? {
+    func js(_ source: String, _ session: SiteSession, _ world: WKContentWorld? = nil) async throws -> Any? {
         try await session.webView!.evaluateJavaScript(source, contentWorld: world ?? .page)
     }
 
@@ -359,7 +359,7 @@ final class WebShellTests: XCTestCase {
         return try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
     }
 
-    private func wait(_ timeout: TimeInterval = 30, line: UInt = #line, until condition: () -> Bool) async throws {
+    @nonobjc func wait(_ timeout: TimeInterval = 30, line: UInt = #line, until condition: () -> Bool) async throws {
         let end = Date().addingTimeInterval(timeout)
         while !condition() {
             guard Date() < end else { return XCTFail("timed out; loads: \(loads)", line: line) }
