@@ -58,7 +58,7 @@ Not yet. Each site is permanent upkeep, and someone with an account has to check
 
 ## How review works
 
-- Changes from contributors reach `main` through a pull request. There are no automatic checks for now: the maintainer runs the tests locally before merging.
+- Changes reach `main` through a pull request with passing checks.
 - The maintainer reads every line of JavaScript, because it runs inside signed-in pages. Small pull requests get read sooner.
 - User-facing text goes in `App/Localizable.xcstrings`, in English and Spanish, and follows the voice in [`docs/BRAND.md`](docs/BRAND.md).
 - By contributing you agree that your work is released under the [MIT license](LICENSE).
