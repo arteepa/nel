@@ -29,8 +29,8 @@ final class FilterSetTests: XCTestCase {
 
         let all = file.sites.values
         let ruleIDs = all.flatMap(\.rules).map(\.id), filterIDs = all.flatMap(\.filters).map(\.id)
-        XCTAssertEqual(ruleIDs.count, 19)
-        XCTAssertEqual(filterIDs.count, 13)
+        XCTAssertEqual(ruleIDs.count, 22)
+        XCTAssertEqual(filterIDs.count, 15)
         XCTAssertEqual(Set(ruleIDs).count, ruleIDs.count)
         XCTAssertEqual(Set(filterIDs).count, filterIDs.count)
 
@@ -67,8 +67,8 @@ final class FilterSetTests: XCTestCase {
     }
 
     func testNamedFiltersExist() {
-        let named: [FilterID] = [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags,
-                                 .xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags]
+        let named: [FilterID] = [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags, .igMute,
+                                 .xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags, .xMute]
         XCTAssertEqual(Site.allCases.flatMap(FilterSet.bundled.filters(for:)).map(\.id), named)
     }
 

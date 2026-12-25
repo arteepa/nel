@@ -77,7 +77,7 @@ final class WebShellTests: XCTestCase {
 
     func testEveryStringExistsInBothLanguages() throws {
         let filters = Site.allCases.flatMap(FilterSet.bundled.filters(for:))
-        XCTAssertEqual(filters.count, 13)
+        XCTAssertEqual(filters.count, 15)
         let privacy = ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryAddUsageDescription"]
         var keys: [Set<String>] = []
         for language in ["en", "es"] {

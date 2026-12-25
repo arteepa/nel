@@ -16,6 +16,9 @@ window.__nel = (() => {
   const WATCHDOG_MS = [4000, 12000];
   const MIN_MAIN_HEIGHT = 50;
   const STATS_EVERY_MS = 3000;
+  const UNMUTE_MS = 1000;
+  const MIN_VIDEO_PX = 40;
+  const CARRY_SOUND = ['stories']; // one unmute lasts while these pages follow one another
 
   const packs = {};
   let config = null;
@@ -30,6 +33,7 @@ window.__nel = (() => {
   let lifted = false;        // blocked-route curtain given up for this route
   let paused = false;
   let watchdogOff = false;   // the user resumed filters after a trip on this route
+  let soundCarried = false;  // the user turned the sound on in a CARRY_SOUND route
 
   let domRules = [];         // tier 2 and 3 rules active on this route
   const running = new Map(); // rule id -> { rule, handle }
@@ -391,6 +395,75 @@ window.__nel = (() => {
     };
   }
 
+  // Keeps videos muted until the person turns the sound on. An unmute is theirs when it comes right after
+  // a click, on a video that was already on the page before it, or from the system's full-screen player.
+  // Anything else (a new video, a new page, the site's own memory of the last choice) is muted again.
+  // It writes `muted` and nothing else, never clicks, and leaves <audio> and videos without a size alone:
+  // those have no control on the page to turn them back on.
+  function quietVideos() {
+    const videos = document.getElementsByTagName('video');
+    const met = new WeakMap();    // video -> when first met, or when it last took a new source
+    const free = new WeakSet();   // videos the person unmuted
+    const fights = new WeakMap(); // video -> { since, n }: the page keeps unmuting it
+    let clickAt = -Infinity, count = 0;
+
+    const carried = () => soundCarried && CARRY_SOUND.includes(cls);
+    function sized(v) {
+      const r = v.getBoundingClientRect();
+      return r.width >= MIN_VIDEO_PX && r.height >= MIN_VIDEO_PX;
+    }
+    // Five times in a second means the page will not let go: leave it be instead of looping.
+    function fought(v, now) {
+      let f = fights.get(v);
+      if (!f || now - f.since > 1000) fights.set(v, f = { since: now, n: 0 });
+      return ++f.n > 5;
+    }
+    function hush(v) {
+      const now = performance.now();
+      if (!met.has(v)) met.set(v, now);
+      if (v.muted || free.has(v) || carried()) return;
+      const away = v.webkitPresentationMode && v.webkitPresentationMode !== 'inline';
+      if (away || (now - clickAt < UNMUTE_MS && met.get(v) < clickAt)) {
+        free.add(v);
+        if (CARRY_SOUND.includes(cls)) soundCarried = true;
+        return;
+      }
+      if (!sized(v)) return;
+      if (fought(v, now)) { free.add(v); return; }
+      v.muted = true;
+      count++;
+    }
+    const sweep = () => { for (const v of videos) hush(v); };
+
+    // A tap that opens a video changes the address before anything else notices: catch up first, which
+    // replaces this instance with a new one that knows no click.
+    const moved = () => location.pathname !== path && syncRoute(false);
+    function onClick() {
+      if (moved()) return;
+      sweep();
+      clickAt = performance.now();
+    }
+    function onMedia(e) {
+      const v = e.target;
+      if (!(v instanceof HTMLVideoElement) || moved()) return;
+      if (e.type === 'emptied') { met.set(v, performance.now()); free.delete(v); fights.delete(v); }
+      if (v.muted && free.has(v)) { free.delete(v); soundCarried = false; }
+      hush(v);
+    }
+    const MEDIA = ['volumechange', 'play', 'playing', 'emptied', 'loadedmetadata'];
+    addEventListener('click', onClick, { capture: true, passive: true });
+    for (const type of MEDIA) document.addEventListener(type, onMedia, { capture: true, passive: true });
+    sweep();
+    return {
+      poke: sweep,
+      stop() {
+        removeEventListener('click', onClick, { capture: true });
+        for (const type of MEDIA) document.removeEventListener(type, onMedia, { capture: true });
+      },
+      count: () => count,
+    };
+  }
+
   // Selects the Following tab: at most 3 clicks in the 3 s after the timeline first appears.
   function preferFollowing(ctx) {
     const born = Date.now();
@@ -433,8 +506,74 @@ window.__nel = (() => {
     };
   }
 
+  // Instagram's signed-out front page (section 20): a large "Open Instagram" button that tries to leave for
+  // the app, which nel refuses, above a small "Log in". Hides the first, gives its look to the second and
+  // opens it once. The only behaviour that writes styles: inline, on the hidden button, "Log in" and its
+  // descendants, and the line around it; `stop` puts them back. The Spanish labels are guesses.
+  // Once per document, so Back from the sign-in page does not bounce.
+  let openedLogIn = false;
+  function landing() {
+    const OPEN = ['Open Instagram', 'Abrir Instagram'];
+    const LOGIN = ['Log in', 'Iniciar sesión', 'Entrar'];
+    const touched = new Map(); // element -> its style attribute before
+    let open = null, login = null;
+
+    const BUTTON = 'button, [role="button"], a';
+    // The element holding the label, and the button around it.
+    function find(labels) {
+      const match = `main :is(${BUTTON}), main :is(${BUTTON}) *`;
+      // The same exact-text test as tier 3.
+      const leaf = [...document.querySelectorAll(match)].find((el) => isMatch({ match, text: labels }, el));
+      const el = leaf?.closest(BUTTON);
+      return el && !el.closest('form, nav') && !el.querySelector('input, textarea, select') ? { el, leaf } : null;
+    }
+    function set(el, props) {
+      if (!touched.has(el)) touched.set(el, el.getAttribute('style'));
+      for (const [name, value] of Object.entries(props)) el.style.setProperty(name, value, 'important');
+    }
+    function restore() {
+      for (const [el, style] of touched) {
+        // WebKit can report an emptied inline style as "" where there was no attribute.
+        if (style) el.setAttribute('style', style); else el.removeAttribute('style');
+      }
+      touched.clear();
+      open = login = null;
+    }
+    function dress(from, leaf, to) {
+      const box = from.getBoundingClientRect();
+      const skin = [from, ...from.querySelectorAll('*')].map((el) => getComputedStyle(el))
+        .find((s) => !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+      if (!skin || box.width < 1) return;
+      const type = getComputedStyle(leaf);
+      set(to, {
+        display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'box-sizing': 'border-box',
+        width: `${box.width}px`, height: `${box.height}px`, padding: '0', margin: '0 auto', 'text-decoration': 'none',
+        'background-color': skin.backgroundColor, 'border-radius': skin.borderRadius, color: type.color,
+        'font-size': type.fontSize, 'font-weight': type.fontWeight, 'line-height': type.lineHeight,
+      });
+      for (const child of to.querySelectorAll('*')) set(child, { color: type.color });
+      // What is left of the line ("or sign up") goes under the button, centred.
+      const line = to.parentElement;
+      if (line && !line.contains(from) && !line.matches('main, body')) set(line, { 'justify-content': 'center', 'text-align': 'center' });
+    }
+    function poke() {
+      if (open?.isConnected && open.style.display === 'none' && login?.isConnected) return;
+      restore();
+      const from = find(OPEN);
+      if (!from) return;
+      const to = find(LOGIN)?.el;
+      if (to && !from.el.contains(to) && !to.contains(from.el)) { dress(from.el, from.leaf, to); login = to; }
+      set(from.el, { display: 'none' });
+      open = from.el;
+      // The front page is only a step before signing in: take it for the person, once (section 20).
+      if (login && !openedLogIn) { openedLogIn = true; login.click(); }
+    }
+    poke();
+    return { poke, stop: restore, count: () => (open ? 1 : 0) };
+  }
+
   // The only behaviours there are; rules ask for one by name. Keep in step with `Engine.behaviors` in Swift.
-  const BEHAVIORS = { pinPager: (ctx) => pinPager(ctx.report), preferFollowing };
+  const BEHAVIORS = { pinPager: (ctx) => pinPager(ctx.report), preferFollowing, quietVideos: () => quietVideos(), landing };
 
   // ---- Routes ----
 
@@ -454,6 +593,7 @@ window.__nel = (() => {
     path = location.pathname;
     cls = route ? route.cls : 'other';
     blocked = !!(route && route.blockedBy && enabled.has(route.blockedBy));
+    if (!CARRY_SOUND.includes(cls)) soundCarried = false;
     if (!samePath || !blocked) lifted = false;
     if (!samePath) {
       watchdogOff = false;

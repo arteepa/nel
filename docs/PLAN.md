@@ -294,7 +294,7 @@ Localisation: tiers 1 and 2 use only hrefs, roles and data attributes, so they a
 - **Other**: `isInspectable = true` in DEBUG only; responses WebKit cannot display are cancelled (no downloads in v1); `limitsNavigationsToAppBoundDomains` stays false.
 - **Route enforcement**: `SiteCoordinator` observes `webView.url` (KVO) and also handles `route` messages; both call `decideSameDocument` and apply `.redirect` with `load`, `.reloadInPlace` with `load`. A blocked route shows a 2 s toast naming the filter.
 - **Settings changes**: `SettingsStore.onChange` -> rebuild `BridgeConfig`, replace the user script (`removeAllUserScripts` + add) for future loads, and evaluate `updateCall` in the live page.
-- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with a two-segment site switcher and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
+- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with the paste button (section 15), the current site's name, which opens the list of sites (changed 2026-12-25: a segmented control cut names off from the fourth site), and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
 
 ## 8. Tests (no account needed)
 
@@ -571,3 +571,27 @@ Later: the Following tab's selectors as parameters of the behaviour, the report 
 - **The user's decision**: the Explore button in X's bar is visible, because it is the way to search. This replaces the X Explore rows in sections 4, 5 and 14. "Search X" stays in the menu.
 - `/explore` and its tabs open; `x.explore` now empties them (`x.explore.cells`: trends, news, posts, section tabs, spinner), as on Instagram. The search box and its suggestions stay. `/i/trends` is still blocked, and `/search` results only lose their ads.
 - **Checked by the user on their iPhone, signed in (2026-12-25)**: the button and the emptied Explore page look right. Not measured: whether X keeps loading more items in the background once the list is empty, and how many elements each selector matches.
+
+## 19. Videos start muted (2026-12-25)
+
+The user's decision: on both sites every video is silent until they turn the sound on, also after opening it. Filters `ig.mute` and `x.mute`, on by default, each one rule with the engine behaviour `quietVideos` (rules `ig.mute.videos` and `x.mute.videos` in `filters.json`).
+
+- It sets `muted = true` on `<video>` elements and does nothing else. It never clicks and never unmutes.
+- An unmute is the person's, and is kept, when it follows a click within 1 s on a video that was on the page before that click, or when the video is in the system's full-screen player or Picture in Picture. A new video, a new source in the same element, or a new path starts muted again.
+- Stories are the exception: one unmute lasts until the person leaves them, since every story is a new path.
+- Left alone: `<audio>`, videos smaller than 40 px (nothing on the page could turn them back on), messages (section 6, rule 1), sign-in and settings pages, and everything while filters are paused.
+- A page that unmutes the same video more than five times in a second wins; the behaviour lets that video go.
+- Known cost: a site that remembers "sound on" may show its button as on while the video is muted, so the first tap on it mutes (nothing audible) and the second one gives sound.
+- Unverified on signed-in pages. Tested on the fixture `sound.html` only.
+
+## 20. Instagram's signed-out front page (2026-12-25)
+
+The user's decision. Signed out, Instagram's front page shows a large "Open Instagram" button, which tries to leave for the app (nel refuses that, so it does nothing), above a small "Log in". Rule `ig.nags.landing` (filter `ig.nags`, route class `home`, behaviour `landing` in `engine.js`) hides the large button and gives its look to "Log in".
+
+- **This is the one exception to section 6, rule 2**: it writes inline styles instead of only hiding. It touches the "Open Instagram" button (`display: none`), "Log in" and its descendants (size, background, radius, text colour and weight, all copied from the hidden button's computed style) and the line around "Log in" (centring). Nothing else. No class name is read or written.
+- It acts only when it finds the "Open Instagram" label; "Log in" alone is left as it is, so a signed-in Home or any other page is not changed. Anything inside a `form` or `nav` is never a candidate, and sign-in pages (class `auth`) get no rule at all.
+- Turning the filter off, pausing, or leaving the route puts the original `style` attributes back.
+- **It then clicks "Log in" itself, once per document** (the user's decision), so the front page is only seen for a moment and the first thing shown is the sign-in page. Once only: coming Back from sign-in shows the front page with the large "Log in" and does not bounce. Like `preferFollowing`, it is a click on the page's own control; nel does not navigate, and reads nothing about whether the person is signed in.
+- Labels are read with the same exact-text test as tier 3. They are fixed in `engine.js`, like the styles it writes: the filter file only names the behaviour, and the validator allows it on Instagram's `home` alone. An app without this behaviour skips the rule (section 17).
+- **This also widens limit 4 and limit 7 of section 17**: `landing` writes styles and clicks once. A file still cannot describe either; it can only switch this one fixed behaviour on, on that one route.
+- Seen signed out on iOS in the simulator, English interface. The Spanish labels ("Abrir Instagram", "Iniciar sesión", "Entrar") are guesses. Fixture: `ig-landing.html`.

@@ -177,7 +177,8 @@ public enum FilterValidator {
         let allowed: Bool = switch (rule.behavior, rule.on) {
         case ("preferFollowing", .classes(let names)): site == .x && names == ["home"]
         case ("pinPager", .classes(let names)): !names.isEmpty && Set(names).isSubset(of: ["reel", "media"])
-        case ("preferFollowing", .everywhere), ("pinPager", .everywhere): false
+        case ("landing", .classes(let names)): site == .instagram && names == ["home"]
+        case ("preferFollowing", .everywhere), ("pinPager", .everywhere), ("landing", .everywhere): false
         default: true
         }
         guard allowed else { throw Failure.behaviorNotAllowed(rule.behavior ?? "", in: rule.id) }

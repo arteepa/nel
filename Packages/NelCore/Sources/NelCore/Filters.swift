@@ -14,6 +14,7 @@ public extension FilterID {
     static let igAds = FilterID(rawValue: "ig.ads")
     static let igFollowingFeed = FilterID(rawValue: "ig.followingFeed")
     static let igNags = FilterID(rawValue: "ig.nags")
+    static let igMute = FilterID(rawValue: "ig.mute")
 
     static let xForYou = FilterID(rawValue: "x.forYou")
     static let xExplore = FilterID(rawValue: "x.explore")
@@ -21,6 +22,7 @@ public extension FilterID {
     static let xPromoted = FilterID(rawValue: "x.promoted")
     static let xImmersive = FilterID(rawValue: "x.immersive")
     static let xNags = FilterID(rawValue: "x.nags")
+    static let xMute = FilterID(rawValue: "x.mute")
 }
 
 public struct FilterInfo: Identifiable, Equatable, Sendable {

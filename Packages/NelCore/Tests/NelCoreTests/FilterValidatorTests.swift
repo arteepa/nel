@@ -165,6 +165,15 @@ final class FilterValidatorTests: XCTestCase {
         for on: Any in ["*", [String](), ["home"], ["reel", "home"]] {
             XCTAssertEqual(try pin(on), .behaviorNotAllowed("pinPager", in: "t.css"))
         }
+        // It restyles and clicks, so it is held to the one page it was written for.
+        func landing(_ on: Any, _ site: String = "instagram") throws -> Failure? { try failure(css: ["css": nil, "behavior": "landing", "on": on], site: site) }
+        XCTAssertNil(try landing(["home"]))
+        XCTAssertEqual(try landing(["home"], "x"), .behaviorNotAllowed("landing", in: "t.css"))
+        for on: Any in ["*", [String](), ["profile"], ["home", "profile"]] {
+            XCTAssertEqual(try landing(on), .behaviorNotAllowed("landing", in: "t.css"))
+        }
+        // It only mutes, so it may run anywhere a rule may.
+        XCTAssertNil(try failure(css: ["css": nil, "behavior": "quietVideos", "on": "*"]))
     }
 
     // MARK: Selectors

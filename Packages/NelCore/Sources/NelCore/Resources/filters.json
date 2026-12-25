@@ -24,7 +24,10 @@
           "detail": { "en": "Opens Home with only the accounts you follow. Instagram shows no stories there.", "es": "Abre Inicio solo con las cuentas que sigues. Ahí Instagram no muestra historias." } },
         { "id": "ig.nags", "default": true,
           "title": { "en": "Hide app prompts", "es": "Ocultar avisos de la app" },
-          "detail": { "en": "Removes prompts to get the Instagram app.", "es": "Quita los avisos para descargar la app de Instagram." } }
+          "detail": { "en": "Removes prompts to get the Instagram app.", "es": "Quita los avisos para descargar la app de Instagram." } },
+        { "id": "ig.mute", "default": true,
+          "title": { "en": "Start videos muted", "es": "Videos en silencio" },
+          "detail": { "en": "Every video starts without sound, also when you open it. Turn the sound on with the video’s own button. Messages are left alone.", "es": "Cada video empieza sin sonido, también al abrirlo. Activa el sonido con el botón del propio video. Los mensajes no se tocan." } }
       ],
       "routes": [
         { "pattern": "^/reels/?$", "cls": "reelsFeed", "blockedBy": "ig.reels", "redirect": "/" },
@@ -79,7 +82,11 @@
           "unless": "a[href], article, video",
           "text": ["Use the app", "Usar la app", "Usar la aplicación"],
           "maxArticles": 0,
-          "note": "Seen signed in on iOS: a bar above the tab bar with a \"Use the app\" button (not a link) and Close. The English label is verified; the Spanish ones are guesses." }
+          "note": "Seen signed in on iOS: a bar above the tab bar with a \"Use the app\" button (not a link) and Close. The English label is verified; the Spanish ones are guesses." },
+        { "id": "ig.nags.landing", "filter": "ig.nags", "on": ["home"], "behavior": "landing",
+          "note": "The signed-out front page, seen on iOS 2026-12-25 (English): hides the large Open Instagram button, gives its look to Log in and opens it once. PLAN section 20." },
+        { "id": "ig.mute.videos", "filter": "ig.mute", "on": "*", "behavior": "quietVideos",
+          "note": "Unverified on signed-in pages. Not in messages (section 6, rule 1). In stories one unmute lasts until the person leaves them." }
       ]
     },
     "x": {
@@ -101,7 +108,10 @@
           "detail": { "en": "Stops a video from scrolling into the next one.", "es": "Evita que un video pase al siguiente al deslizar." } },
         { "id": "x.nags", "default": true,
           "title": { "en": "Hide app prompts", "es": "Ocultar avisos de la app" },
-          "detail": { "en": "Removes prompts to get the X app.", "es": "Quita los avisos para descargar la app de X." } }
+          "detail": { "en": "Removes prompts to get the X app.", "es": "Quita los avisos para descargar la app de X." } },
+        { "id": "x.mute", "default": true,
+          "title": { "en": "Start videos muted", "es": "Videos en silencio" },
+          "detail": { "en": "Every video starts without sound, also when you open it. Turn the sound on with the video’s own button. Messages are left alone.", "es": "Cada video empieza sin sonido, también al abrirlo. Activa el sonido con el botón del propio video. Los mensajes no se tocan." } }
       ],
       "routes": [
         { "pattern": "^/home/?$", "cls": "home" },
@@ -168,7 +178,9 @@
           "match": "a[href*=\"apps.apple.com\"]",
           "up": "[role=\"dialog\"], [data-bottom-bar]",
           "unless": "nav, [role=\"tablist\"], a[href=\"/home\"], a[href=\"/notifications\"], a[href^=\"/messages\"], a[href^=\"/i/chat\"]",
-          "note": "Unverified. Both bottom-bar hooks may also be the signed-in navigation, which must stay." }
+          "note": "Unverified. Both bottom-bar hooks may also be the signed-in navigation, which must stay." },
+        { "id": "x.mute.videos", "filter": "x.mute", "on": "*", "behavior": "quietVideos",
+          "note": "Unverified on signed-in pages. Not in messages (section 6, rule 1)." }
       ]
     }
   }

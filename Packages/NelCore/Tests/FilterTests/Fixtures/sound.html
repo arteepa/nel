@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}video{display:block;width:100%;height:200px}#tiny{width:0;height:0}</style></head><body>
+<main>
+<article><video id="v1"></video><button id="speaker" onclick="v1.muted = !v1.muted">Sound</button><button id="open" onclick="enter()">Open</button><button id="like">Like</button></article>
+<article><video id="v2"></video></article>
+<video id="tiny"></video><audio id="voice"></audio>
+</main>
+<script>
+const v1 = document.getElementById('v1'), v2 = document.getElementById('v2');
+// As a site does when a video is opened: new address, sound on, and a player that was not there before.
+function enter() {
+  history.pushState({}, '', location.pathname.replace(/\/?$/, '/video/1'));
+  v1.muted = false;
+  const v3 = document.createElement('video');
+  v3.id = 'v3';
+  document.querySelector('main').append(v3);
+}
+</script></body></html>

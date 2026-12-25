@@ -18,11 +18,7 @@ struct TopBar: View {
         HStack(spacing: 8) {
             pasteButton
             Spacer(minLength: 0)
-            Picker("bar.site", selection: Binding(get: { model.selected }, set: model.select)) {
-                ForEach(Site.allCases) { Text(verbatim: $0.displayName).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 240)
+            siteMenu
             Spacer(minLength: 0)
             menu
         }
@@ -53,6 +49,33 @@ struct TopBar: View {
         #endif
     }
 
+    /// The current site's name opens the list, so the bar stays the same however many sites there are.
+    private var siteMenu: some View {
+        Menu {
+            Picker("bar.site", selection: Binding(get: { model.selected }, set: model.select)) {
+                ForEach(Site.allCases) { Text(verbatim: $0.displayName).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 5) {
+                Text(verbatim: model.selected.displayName)
+                    .font(.headline)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .tint(.primary)
+        .accessibilityLabel("bar.site")
+        .accessibilityValue(Text(verbatim: model.selected.displayName))
+        .accessibilityShowsLargeContentViewer { Text(verbatim: model.selected.displayName) }
+    }
+
     /// The system's own button, so iOS does not ask for permission and nel only sees the clipboard when it is tapped.
     private var pasteButton: some View {
         PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
@@ -62,8 +85,8 @@ struct TopBar: View {
         }
         .labelStyle(.iconOnly)
         .buttonBorderShape(.capsule)
-        .tint(.accentColor)
-        .foregroundStyle(Color(.systemBackground))
+        // Grey, because iOS draws the icon in white and white on Tangerine is hard to read.
+        .tint(Color(.systemGray5))
         .frame(minWidth: 44, minHeight: 44)
         .accessibilityHint("bar.paste.hint")
     }
