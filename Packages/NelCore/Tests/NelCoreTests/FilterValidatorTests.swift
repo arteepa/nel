@@ -96,6 +96,9 @@ final class FilterValidatorTests: XCTestCase {
             XCTAssertEqual(try failure(css: ["on": ["home", bad]]), .badID(bad))
             XCTAssertEqual(try failure(css: ["behavior": bad]), .badID(bad))
         }
+        for name in ["auth", "settings", "dm"] {
+            XCTAssertEqual(try failure(css: ["on": ["home", name]]), .protectedScope(name, in: "t.css"))
+        }
         XCTAssertEqual(failure(try file(rules: [css, css])), .duplicateID("t.css"))
         XCTAssertEqual(failure(try file(filters: [entry, entry])), .duplicateID("t.f"))
     }

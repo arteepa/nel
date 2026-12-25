@@ -3,8 +3,8 @@ import Foundation
 /// Decides whether a filters file may be used at all. The same check runs in the app and in CI.
 ///
 /// This is the security boundary for downloaded files: it assumes a file that is correctly signed and hostile.
-/// Such a file may still hide chosen things (in messages too, for a rule that names `dm`) or make a page
-/// useless. It may not touch sign-in or settings, block or redirect messages, leave the site, click anything
+/// Such a file may still hide chosen things or make a page useless. It may not touch sign-in, settings
+/// or messages, block or redirect messages, leave the site, click anything
 /// but X's Following tab, or hang the app on a route pattern.
 public enum FilterValidator {
     public enum Failure: Error, Equatable {
@@ -34,6 +34,8 @@ public enum FilterValidator {
         case badMaxArticles(Int, in: String)
         /// A behaviour on a site or a route where it must not run.
         case behaviorNotAllowed(String, in: String)
+        /// A rule names a route class that never gets rules from a file: sign-in, settings or messages.
+        case protectedScope(String, in: String)
         /// A selector outside the syntax this app reads.
         case badSelector(String, in: String)
         /// A selector that would hide the page itself, or a whole region of it.
@@ -137,6 +139,9 @@ public enum FilterValidator {
 
     private static func check(_ rule: FilterRule, _ site: Site) throws {
         if case .classes(let names) = rule.on, let bad = names.first(where: { !isName($0) }) { throw Failure.badID(bad) }
+        if case .classes(let names) = rule.on, let name = names.first(where: { ["auth", "settings", "dm"].contains($0) }) {
+            throw Failure.protectedScope(name, in: rule.id)
+        }
         if let behavior = rule.behavior, !isName(behavior) { throw Failure.badID(behavior) }
         if let note = rule.note, length(note) > maxNote { throw Failure.tooLong("note", in: rule.id) }
 
@@ -278,6 +283,7 @@ extension FilterValidator.Failure: CustomStringConvertible {
         case .needsMatch(let key, let id): "\(id): \(key) needs match"
         case .badMaxArticles(let n, let id): "\(id): maxArticles \(n) is not in 0...20"
         case .behaviorNotAllowed(let name, let id): "\(id): \(name) may not run there"
+        case .protectedScope(let name, let id): "\(id): rules may not run on \(name) pages"
         case .badSelector(let s, let id): "\(id): selector not allowed: \(s)"
         case .unsafeSelector(let s, let id): "\(id): selector could hide a page-level container: \(s)"
         case .badPattern(let s): "route pattern not allowed: \(s)"
