@@ -56,6 +56,8 @@ xcodegen generate
 xcodebuild test -project Nel.xcodeproj -scheme Nel -destination 'platform=iOS Simulator,name=<a simulator you have>' CODE_SIGNING_ALLOWED=NO
 ```
 
+GitHub runs both suites on a pull request, and skips the simulator when only documents change. With write access you can run them on your Mac instead: `scripts/test-and-push.sh` tests the current branch, pushes it, and marks that exact content as tested, so GitHub does not repeat it. A plain `git push` leaves the tests to GitHub.
+
 ## New sites
 
 Not yet. Each site is permanent upkeep, and someone with an account has to check it by hand. TikTok is planned next. If you want another one, open an issue and say what you would hide; do not start with a pull request.

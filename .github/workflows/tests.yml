@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # Each push to main has its own group: a later docs-only push must not cancel the tests of a code push.
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -17,8 +18,43 @@ env:
   FILTERS: Packages/NelCore/Sources/NelCore/Resources/filters.json
 
 jobs:
+  changes:
+    name: What to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      tested: ${{ steps.mark.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare with the base
+        id: diff
+        env:
+          # A pull request is checked out as a merge commit, whose first parent is the base branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          # Lists what is not code, so an unknown file, or a base that cannot be read, runs the tests.
+          code=true
+          if files=$(git diff --name-only --no-renames "$BASE" HEAD --) &&
+            ! grep -qvE '^docs/|^[^/]+\.md$|^LICENSE$|^\.gitignore$|^\.github/(ISSUE_TEMPLATE/|pull_request_template\.md$)' <<< "$files"; then
+            code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+      - name: Look for a pass on a Mac
+        id: mark
+        run: |
+          # scripts/test-and-push.sh leaves this mark. Only people who can push here can create one.
+          tested=false
+          if git ls-remote --exit-code origin "refs/tested/$(git rev-parse 'HEAD^{tree}')"; then tested=true; fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
+
   core:
     name: Core and filters
+    needs: changes
+    if: needs.changes.outputs.tested != 'true'
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -53,6 +89,8 @@ jobs:
 
   app:
     name: App on the simulator
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:

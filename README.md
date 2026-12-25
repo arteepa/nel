@@ -39,9 +39,26 @@ Section 17 of [`docs/PLAN.md`](docs/PLAN.md) has the details.
 - One person maintains nel in their spare time. Fixes come when they can.
 - It covers Instagram and X. TikTok is planned next. Other sites are not being added yet.
 - Filters are checked in English and Spanish. In other languages, the ones that depend on a label ("Suggested for you", "Ad") will miss.
-- nel is not on the App Store or TestFlight. For now you build it yourself; a file you can install with [SideStore](https://sidestore.io) is planned.
+- nel is not on the App Store or TestFlight. You install it with SideStore or build it yourself.
 
-## Run it
+## Install it with SideStore
+
+Each [release](https://github.com/arteepa/nel/releases) has a file called `nel.ipa`. It is not signed: [SideStore](https://sidestore.io) signs it on your iPhone with your own free Apple account, the same way Xcode would.
+
+1. Set up SideStore with [its guide](https://docs.sidestore.io). This needs a computer once (Mac, Windows or Linux), and the VPN app the guide names. The VPN stays on your phone and sends nothing out.
+2. On the iPhone, download `nel.ipa` from the latest release.
+3. Turn the VPN on, open SideStore, go to My Apps, tap + and choose the file.
+
+What to expect:
+
+- Apple makes an app signed this way stop opening after 7 days. Open SideStore with the VPN on and tap Refresh All before then. You stay signed in to the sites.
+- A free Apple account allows 3 such apps on a device, and SideStore is one of them.
+- After an iOS update SideStore may ask you to pair with the computer again.
+- To update nel, install the new `nel.ipa` over the old one.
+
+SideStore is a separate project. You give it your Apple account, so read how it works before you trust it. The release notes give the file's SHA-256, and `scripts/build-ipa.sh` builds the file from the source if you would rather not trust a download.
+
+## Build it yourself
 
 You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and iOS 18 or later.
 

@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v0.1.0 to build an unsigned nel.ipa and attach it to a draft release.
+# "Run workflow", or a pull request that touches the build, makes the same file as an artifact, without a release.
+on:
+  push:
+    tags: ['v[0-9]*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'scripts/build-ipa.sh', 'project.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  ipa:
+    name: Unsigned ipa
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run package tests
+        working-directory: Packages/NelCore
+        run: swift test
+      - name: Build
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          brew install xcodegen
+          VERSION=""
+          if [ "$REF_TYPE" = tag ]; then VERSION="${REF_NAME#v}"; fi
+          scripts/build-ipa.sh $VERSION
+      - name: Keep the file as an artifact
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nel-ipa
+          path: |
+            build/nel.ipa
+            build/nel.ipa.sha256
+          retention-days: 14
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          {
+            echo "Unsigned build for [SideStore](https://sidestore.io). See the README for how to install it."
+            echo
+            echo "SHA-256 of \`nel.ipa\`: \`$(cut -d' ' -f1 build/nel.ipa.sha256)\`"
+          } > notes.md
+          gh release create "$REF_NAME" build/nel.ipa build/nel.ipa.sha256 \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "nel ${REF_NAME#v}" \
+            --notes-file notes.md --generate-notes
