@@ -1,5 +1,5 @@
 import Foundation
-import SieveCore
+import NelCore
 
 enum SiteLinks {
     static func searchX(_ text: String) -> URL? {

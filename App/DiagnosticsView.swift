@@ -1,4 +1,4 @@
-import SieveCore
+import NelCore
 import SwiftUI
 
 /// Rule ids and counts only, shown on this screen and never stored or sent.

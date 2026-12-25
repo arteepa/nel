@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SieveCore
+import NelCore
 
 /// App-wide state: the two site sessions, which one is showing, and the filter settings.
 @MainActor @Observable

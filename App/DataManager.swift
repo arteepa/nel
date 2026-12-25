@@ -1,4 +1,4 @@
-import SieveCore
+import NelCore
 import WebKit
 
 /// Each site has its own persistent store, so signing out of one never touches the other.

@@ -1,6 +1,6 @@
 // Instagram rules. No generated class names: hrefs, roles and tags only.
 // UNVERIFIED unless stated: selectors for signed-in pages are guesses until counted in Diagnostics.
-__sieve.register('instagram', [
+__nel.register('instagram', [
   // Seen once on a signed-in profile page (Android user agent); not checked on iOS.
   { id: 'ig.reels.tab', filter: 'ig.reels', on: '*', css: ['a[href="/reels/"]'] },
 

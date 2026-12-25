@@ -1,7 +1,7 @@
 import AppIntents
-import SieveCore
+import NelCore
 
-/// The Shortcuts action behind "when Instagram opens, open it in Sieve".
+/// The Shortcuts action behind "when Instagram opens, open it in nel".
 struct OpenSiteIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.openSite.title"
     static let description = IntentDescription("intent.openSite.description")

@@ -1,6 +1,6 @@
 import JavaScriptCore
 import XCTest
-@testable import SieveCore
+@testable import NelCore
 
 final class SettingsAndBridgeTests: XCTestCase {
     func testSites() {
@@ -12,7 +12,7 @@ final class SettingsAndBridgeTests: XCTestCase {
     }
 
     func testSettingsPersist() throws {
-        let suite = "sieve.tests.\(UUID().uuidString)"
+        let suite = "nel.tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -89,12 +89,12 @@ final class SettingsAndBridgeTests: XCTestCase {
         for site in Site.allCases {
             let config = BridgeConfig(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)), debug: false)
             let source = try ScriptBuilder.userScriptSource(config: config)
-            XCTAssertTrue(source.contains("__sieve.boot({"))
+            XCTAssertTrue(source.contains("__nel.boot({"))
             for script in [source, ScriptBuilder.updateCall(config: config), ScriptBuilder.pauseCall(true), ScriptBuilder.pauseCall(false)] {
                 try checkSyntax(script)
             }
         }
-        XCTAssertEqual(ScriptBuilder.pauseCall(true), "window.__sieve&&__sieve.setPaused(true);")
+        XCTAssertEqual(ScriptBuilder.pauseCall(true), "window.__nel&&__nel.setPaused(true);")
     }
 
     func testScriptDoesNothingOnForeignHosts() throws {
@@ -104,7 +104,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         js.evaluateScript(try ScriptBuilder.userScriptSource(config: config))
         js.evaluateScript(ScriptBuilder.updateCall(config: config))
         XCTAssertNil(js.exception)
-        XCTAssertTrue(js.evaluateScript("typeof window.__sieve === 'undefined'").toBool())
+        XCTAssertTrue(js.evaluateScript("typeof window.__nel === 'undefined'").toBool())
     }
 
     private func checkSyntax(_ script: String, file: StaticString = #filePath, line: UInt = #line) throws {

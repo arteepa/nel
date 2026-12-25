@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SieveApp: App {
+struct NelApp: App {
     @State private var model = AppModel.shared
 
     var body: some Scene {

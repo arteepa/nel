@@ -1,6 +1,6 @@
 // Filter engine. Runs in an isolated content world at document start, on the site's own hosts only.
 // Every failure path ends in "not hidden". Reads no page data beyond tier-3 label comparison.
-window.__sieve = (() => {
+window.__nel = (() => {
   'use strict';
 
   // Route classes that never receive a rule unless the rule names them; the first group, not even then.
@@ -47,7 +47,7 @@ window.__sieve = (() => {
   // ---- Messages: five shapes, pathnames only ----
 
   function post(message) {
-    try { webkit.messageHandlers.sieve.postMessage({ v: 1, ...message }); } catch (_) { /* no host */ }
+    try { webkit.messageHandlers.nel.postMessage({ v: 1, ...message }); } catch (_) { /* no host */ }
   }
   const pathname = () => location.pathname.slice(0, 256);
   const trip = (reason, rule = null) => post({ type: 'tripped', path: pathname(), reason, rule });
@@ -116,9 +116,9 @@ window.__sieve = (() => {
 
   function scope(rule) {
     const classes = rule.on === '*'
-      ? `:not(${[...NEVER, ...ONLY_IF_NAMED, 'blocked'].map((c) => `[data-sieve-r="${c}"]`).join(', ')})`
-      : `:is(${rule.on.filter((c) => !NEVER.includes(c)).map((c) => `[data-sieve-r="${c}"]`).join(', ') || '[data-sieve-none]'})`;
-    return `html[data-sieve-f~="${rule.filter}"][data-sieve-r]${classes}:not([data-sieve-paused])`;
+      ? `:not(${[...NEVER, ...ONLY_IF_NAMED, 'blocked'].map((c) => `[data-nel-r="${c}"]`).join(', ')})`
+      : `:is(${rule.on.filter((c) => !NEVER.includes(c)).map((c) => `[data-nel-r="${c}"]`).join(', ') || '[data-nel-none]'})`;
+    return `html[data-nel-f~="${rule.filter}"][data-nel-r]${classes}:not([data-nel-paused])`;
   }
   function insert(text) {
     sheet.insertRule(text, sheet.cssRules.length);
@@ -126,13 +126,13 @@ window.__sieve = (() => {
   // A constructed sheet leaves no node for the page to remove or trip over, and CSP does not apply to it.
   function buildSheet() {
     sheet = new CSSStyleSheet();
-    insert('html[data-sieve-r="blocked"]:not([data-sieve-paused]) body { visibility: hidden !important }');
-    const live = 'html[data-sieve-r]:not([data-sieve-paused])';
-    insert(`:is(${live}, ${live} *)[data-sieve-lock] { overflow-y: hidden !important }`);
-    insert(`${live} [data-sieve-veil] { visibility: hidden !important }`);
+    insert('html[data-nel-r="blocked"]:not([data-nel-paused]) body { visibility: hidden !important }');
+    const live = 'html[data-nel-r]:not([data-nel-paused])';
+    insert(`:is(${live}, ${live} *)[data-nel-lock] { overflow-y: hidden !important }`);
+    insert(`${live} [data-nel-veil] { visibility: hidden !important }`);
     const { rules } = packs[config.site];
     for (const filter of new Set(rules.map((r) => r.filter))) {
-      insert(`${scope({ filter, on: '*' })} [data-sieve-hide~="${filter}"] { display: none !important }`);
+      insert(`${scope({ filter, on: '*' })} [data-nel-hide~="${filter}"] { display: none !important }`);
     }
     for (const rule of rules) {
       const add = (list, prefix, body) => {
@@ -141,7 +141,7 @@ window.__sieve = (() => {
         }
       };
       for (const s of rule.css || []) add(s, scope(rule), 'display: none !important');
-      for (const s of rule.curtain || []) add(s, `${scope(rule)}[data-sieve-curtain~="${rule.filter}"]`, 'visibility: hidden !important');
+      for (const s of rule.curtain || []) add(s, `${scope(rule)}[data-nel-curtain~="${rule.filter}"]`, 'visibility: hidden !important');
     }
   }
 
@@ -155,10 +155,10 @@ window.__sieve = (() => {
     if (!document.adoptedStyleSheets.includes(sheet)) {
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     }
-    setAttr('data-sieve-f', [...enabled].join(' '));
-    setAttr('data-sieve-r', blocked && !lifted ? 'blocked' : cls);
-    setAttr('data-sieve-curtain', curtains.size ? [...curtains.keys()].join(' ') : null);
-    setAttr('data-sieve-paused', paused ? '' : null);
+    setAttr('data-nel-f', [...enabled].join(' '));
+    setAttr('data-nel-r', blocked && !lifted ? 'blocked' : cls);
+    setAttr('data-nel-curtain', curtains.size ? [...curtains.keys()].join(' ') : null);
+    setAttr('data-nel-paused', paused ? '' : null);
   }
 
   // ---- Tiers 2 and 3 ----
@@ -188,8 +188,8 @@ window.__sieve = (() => {
 
   function writeMark(el, entries) {
     const filters = new Set([...entries.values()].map((e) => e.rule.filter));
-    if (filters.size) el.setAttribute('data-sieve-hide', [...filters].join(' '));
-    else { el.removeAttribute('data-sieve-hide'); marks.delete(el); }
+    if (filters.size) el.setAttribute('data-nel-hide', [...filters].join(' '));
+    else { el.removeAttribute('data-nel-hide'); marks.delete(el); }
   }
 
   function consider(rule, el) {
@@ -237,8 +237,8 @@ window.__sieve = (() => {
   }
 
   function clearMarks() {
-    for (const el of document.querySelectorAll('[data-sieve-hide]')) {
-      el.removeAttribute('data-sieve-hide');
+    for (const el of document.querySelectorAll('[data-nel-hide]')) {
+      el.removeAttribute('data-nel-hide');
       marks.delete(el);
     }
   }
@@ -317,7 +317,7 @@ window.__sieve = (() => {
         if ([...p.children].some((k) => isPage(k, c, height, snaps))) {
           item = c; list = p; pager = scroller || p;
           offset = item.getBoundingClientRect().top - viewTop();
-          pager.setAttribute('data-sieve-lock', '');
+          pager.setAttribute('data-nel-lock', '');
           addEventListener('touchstart', onStart, { capture: true, passive: true });
           addEventListener('touchmove', onMove, { capture: true, passive: false });
           addEventListener('wheel', onWheel, { capture: true, passive: false });
@@ -333,7 +333,7 @@ window.__sieve = (() => {
       const height = pager.clientHeight || innerHeight;
       const snaps = snapsY(pager);
       for (const k of list.children) {
-        if (!k.hasAttribute('data-sieve-veil') && isPage(k, item, height, snaps)) k.setAttribute('data-sieve-veil', '');
+        if (!k.hasAttribute('data-nel-veil') && isPage(k, item, height, snaps)) k.setAttribute('data-nel-veil', '');
       }
     }
     // The page may still scroll by script (auto-advance, arrow buttons).
@@ -376,8 +376,8 @@ window.__sieve = (() => {
       removeEventListener('touchmove', onMove, { capture: true });
       removeEventListener('wheel', onWheel, { capture: true });
       removeEventListener('scroll', hold, { capture: true });
-      pager.removeAttribute('data-sieve-lock');
-      for (const k of list.children) k.removeAttribute('data-sieve-veil');
+      pager.removeAttribute('data-nel-lock');
+      for (const k of list.children) k.removeAttribute('data-nel-veil');
       pager = list = item = start = null;
     }
     return {
@@ -467,9 +467,9 @@ window.__sieve = (() => {
     // An emptied explore grid is the point, as long as its search box is still on screen.
     if (cls === 'explore' && [...document.querySelectorAll('input')].some((el) => el.getBoundingClientRect().height > 0)) return;
     // Only our doing if the page has content without us.
-    setAttr('data-sieve-paused', '');
+    setAttr('data-nel-paused', '');
     const ours = mainHeight() >= MIN_MAIN_HEIGHT;
-    setAttr('data-sieve-paused', null);
+    setAttr('data-nel-paused', null);
     if (!ours) return;
     pause(true);
     trip('emptyMain');
@@ -492,7 +492,7 @@ window.__sieve = (() => {
         }
       }
     }
-    for (const el of document.querySelectorAll('[data-sieve-hide]')) {
+    for (const el of document.querySelectorAll('[data-nel-hide]')) {
       for (const id of (marks.get(el) || new Map()).keys()) if (id in counts) counts[id]++;
     }
     const text = path + JSON.stringify(counts);
@@ -517,7 +517,7 @@ window.__sieve = (() => {
         }
       }
       const hidden = new Set();
-      for (const el of hosts) { const h = el.closest('[data-sieve-hide]'); if (h) hidden.add(h); }
+      for (const el of hosts) { const h = el.closest('[data-nel-hide]'); if (h) hidden.add(h); }
       hidden.forEach(recheck);
       const covered = (el) => {
         for (let p = el.parentElement; p; p = p.parentElement) if (added.has(p)) return true;

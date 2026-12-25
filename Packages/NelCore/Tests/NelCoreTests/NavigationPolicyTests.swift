@@ -1,6 +1,6 @@
 import JavaScriptCore
 import XCTest
-@testable import SieveCore
+@testable import NelCore
 
 final class NavigationPolicyTests: XCTestCase {
     private func policy(_ site: Site, off: Set<FilterID> = []) -> NavigationPolicy {

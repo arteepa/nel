@@ -1,4 +1,4 @@
-import SieveCore
+import NelCore
 import SwiftUI
 
 struct SettingsView: View {

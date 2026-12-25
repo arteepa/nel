@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import WebKit
-@testable import SieveCore
+@testable import NelCore
 
 @MainActor
 @Suite(.fewAtOnce) struct EngineSafetyTests {
@@ -262,7 +262,7 @@ import WebKit
 
     @Test(arguments: ["engine", "instagram", "x"])
     func scriptsUseNoForbiddenAPI(name: String) throws {
-        let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/SieveCore/Resources")
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/NelCore/Resources")
         let source = try String(contentsOf: folder.appending(path: "\(name).js"), encoding: .utf8)
         for banned in ["fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "document.cookie", "localStorage",
                        "sessionStorage", "indexedDB", "innerText", "innerHTML", "eval(", ".value;", ".value)"] {
