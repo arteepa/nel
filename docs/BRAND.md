@@ -7,6 +7,10 @@
 
 "Nel" is informal Mexican Spanish for "no". That is what the app does: it says no to the endless feed and leaves the rest alone. The brand works the same way: one wide word, said once.
 
+The whole guide on one page, in Spanish. The rest of this document has the same rules in English, with more detail.
+
+[![nel brand guide on one page: logo, misuse, colour, type, interface and voice](brand/brand-guide-es.png)](brand/brand-guide-es.png)
+
 ## Logo
 
 The word is the logo. There is no separate symbol. It is always lowercase, in text too: "nel", even at the start of a sentence. (`Nel` is only for code: target, scheme and Swift names.)
