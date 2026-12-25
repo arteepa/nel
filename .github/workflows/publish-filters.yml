@@ -1,0 +1,127 @@
+name: Publish filters
+
+# Publishes the signed filter file to GitHub Pages. It never signs and holds no secret:
+# the maintainer signs on their own Mac. See section 17 of docs/PLAN.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Packages/NelCore/Sources/NelCore/Resources/filters.json
+      - Packages/NelCore/Sources/NelCore/Resources/filters.json.sig
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-filters
+  cancel-in-progress: false
+
+env:
+  FILTERS: Packages/NelCore/Sources/NelCore/Resources/filters.json
+
+jobs:
+  check:
+    name: Check the file and signature
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    outputs:
+      signed: ${{ steps.signature.outputs.signed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate
+        run: swift run --package-path Packages/NelCore nel-filters validate "$FILTERS"
+      - name: Check the signature
+        id: signature
+        run: |
+          status=1
+          if [ -f "$FILTERS.sig" ]; then
+            status=0
+            swift run --package-path Packages/NelCore nel-filters verify "$FILTERS" "$FILTERS.sig" || status=$?
+          fi
+          case "$status" in
+            0) echo "signed=true" >> "$GITHUB_OUTPUT" ;;
+            1)
+              echo "signed=false" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Filters not published::not published: the file is not signed for these bytes"
+              echo "Not published: the file is not signed for these bytes." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) exit "$status" ;;
+          esac
+      # Phones ignore a file whose version is not higher than the one they have.
+      - name: Compare with the published file
+        if: steps.signature.outputs.signed == 'true'
+        env:
+          PUBLISHED_URL: https://arteepa.github.io/nel/filters/v1/filters.json
+        run: |
+          published="$RUNNER_TEMP/published-filters.json"
+          code=$(curl --silent --show-error --location --retry 3 --output "$published" --write-out '%{http_code}' "$PUBLISHED_URL")
+          case "$code" in
+            200)
+              cmp -s "$FILTERS" "$published" ||
+                swift run --package-path Packages/NelCore nel-filters lint "$FILTERS" --base "$published"
+              ;;
+            404)
+              echo "Nothing is published yet."
+              swift run --package-path Packages/NelCore nel-filters lint "$FILTERS"
+              ;;
+            *)
+              echo "::error::Could not read the published file (HTTP $code)."
+              exit 1
+              ;;
+          esac
+
+  site:
+    name: Assemble the site
+    needs: check
+    if: needs.check.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Copy the files
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site/filters/v1"
+          cp "$FILTERS" "$site/filters/v1/filters.json"
+          cp "$FILTERS.sig" "$site/filters/v1/filters.json.sig"
+          touch "$site/.nojekyll"
+          cat > "$site/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width">
+          <title>nel filters</title>
+          <p>The filter file that the nel app downloads, and its signature.</p>
+          <p><a href="https://github.com/arteepa/nel">github.com/arteepa/nel</a></p>
+          </html>
+          HTML
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true # .nojekyll
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
