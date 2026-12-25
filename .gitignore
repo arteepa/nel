@@ -5,3 +5,4 @@ Nel.xcodeproj/
 DerivedData/
 xcuserdata/
 Config/Local.xcconfig
+build/
