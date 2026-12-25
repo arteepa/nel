@@ -90,12 +90,13 @@ final class SiteCoordinator: NSObject {
     }
 
     private func verdict(for request: NavRequest) -> Verdict {
-        switch session.policy.decide(request) {
+        let policy = session.nextPolicy
+        switch policy.decide(request) {
         case .allow:
             return .allow
         case .cancel:
             // Also covers a blocked route tapped while already on its redirect target.
-            if session.policy.isBlocked(request.url) { showBlockedToast(for: request.url) }
+            if policy.isBlocked(request.url) { showBlockedToast(for: request.url, policy) }
             if request.isMainFrame {
                 session.diagnostics.refused = Self.redacted(request.url)
                 // "x-safari-https://…" asks iOS to leave for Safari. Say so rather than show a blank page.
@@ -103,7 +104,7 @@ final class SiteCoordinator: NSObject {
             }
             return .stop(then: nil)
         case .redirect(let target):
-            return redirect(request.url, to: target)
+            return redirect(request.url, to: target, policy)
         case .reloadInPlace(let url):
             return .stop(then: URLRequest(url: url))
         case .openExternally(let url):
@@ -132,9 +133,9 @@ final class SiteCoordinator: NSObject {
         "\(url.scheme ?? "")://\(url.host() ?? "")\(url.path())"
     }
 
-    private func redirect(_ url: URL, to target: URL) -> Verdict {
-        let isBlocked = session.policy.isBlocked(url)
-        if isBlocked { showBlockedToast(for: url) }
+    private func redirect(_ url: URL, to target: URL, _ policy: NavigationPolicy) -> Verdict {
+        let isBlocked = policy.isBlocked(url)
+        if isBlocked { showBlockedToast(for: url, policy) }
         let now = Date()
         if limiter.shouldApply(target, now: now) { return .stop(then: URLRequest(url: target)) }
         guard isBlocked else { return .allow }
@@ -151,9 +152,10 @@ final class SiteCoordinator: NSObject {
     /// Judges an in-page (History API) route change. Safe to call at any time.
     func checkCurrentURL() {
         guard !isProvisional, let url = webView?.url else { return }
-        switch session.policy.decideSameDocument(from: settledURL, to: url) {
+        let policy = session.policy
+        switch policy.decideSameDocument(from: settledURL, to: url) {
         case .redirect(let target):
-            if case .stop(let request?) = redirect(url, to: target) { load(request) }
+            if case .stop(let request?) = redirect(url, to: target, policy) { load(request) }
         case .reloadInPlace(let pinned) where !session.isPaused && limiter.shouldApply(pinned, now: Date()):
             load(URLRequest(url: pinned))
         default:
@@ -161,11 +163,24 @@ final class SiteCoordinator: NSObject {
         }
     }
 
-    private func showBlockedToast(for url: URL) {
-        let cls = session.policy.classify(url)
-        guard let filter = NavigationPolicy.routeTable(for: session.site).first(where: { $0.cls == cls && $0.blockedBy != nil })?.blockedBy,
-              let info = FilterCatalog.filters(for: session.site).first(where: { $0.id == filter }) else { return }
-        session.showToast(String(localized: "toast.blocked \(L10n.string(info.titleKey))"))
+    /// Back can restore a page whose script still has replaced filters. Loads it again, so that the script and
+    /// the policy agree.
+    func replaceOldPage() {
+        guard session.hasOldPages, let webView else { return }
+        webView.evaluateJavaScript(WebViewFactory.versionCall, in: nil, in: WebViewFactory.world) { [weak self] result in
+            guard let self, case .success(let value) = result, let version = value as? Int, version > 0,
+                  version != session.policy.filters.version, !isProvisional, let url = webView.url,
+                  limiter.shouldApply(url, now: Date()) else { return }
+            load(URLRequest(url: url))
+        }
+    }
+
+    private func showBlockedToast(for url: URL, _ policy: NavigationPolicy) {
+        let cls = policy.classify(url)
+        let filters = policy.filters
+        guard let filter = filters.routes(for: session.site).first(where: { $0.cls == cls && $0.blockedBy != nil })?.blockedBy,
+              let info = filters.filters(for: session.site).first(where: { $0.id == filter }) else { return }
+        session.showToast(String(localized: "toast.blocked \(info.title(for: L10n.language))"))
     }
 
     // MARK: - Script messages
@@ -184,8 +199,7 @@ final class SiteCoordinator: NSObject {
             checkCurrentURL()
         case .tripped(_, let reason, let rule):
             session.diagnostics.tripped = [reason, rule].compactMap { $0 }.joined(separator: " · ")
-            // The other reasons switch off a single rule, not the page's filters.
-            if reason == "emptyMain" { session.pausedByWatchdog() }
+            session.tripped(emptiedPage: reason == "emptyMain")
         case .behavior(let id, let ok):
             if !ok, id.hasPrefix(FilterID.xForYou.rawValue) {
                 session.showToast(String(localized: "toast.followingFailed"))
@@ -256,6 +270,7 @@ extension SiteCoordinator: WKNavigationDelegate {
         provisional = nil
         settledURL = webView.url
         session.pageCommitted()
+        replaceOldPage()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

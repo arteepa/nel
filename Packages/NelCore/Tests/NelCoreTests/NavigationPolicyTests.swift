@@ -4,7 +4,7 @@ import XCTest
 
 final class NavigationPolicyTests: XCTestCase {
     private func policy(_ site: Site, off: Set<FilterID> = []) -> NavigationPolicy {
-        NavigationPolicy(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)).subtracting(off))
+        NavigationPolicy(site: site, enabled: Set(FilterSet.bundled.filters(for: site).map(\.id)).subtracting(off))
     }
 
     private func url(_ s: String) -> URL { URL(string: s)! }
@@ -57,7 +57,7 @@ final class NavigationPolicyTests: XCTestCase {
         """)
         let firstMatch = try XCTUnwrap(js.objectForKeyedSubscript("firstMatch"))
         for site in Site.allCases {
-            let table = NavigationPolicy.routeTable(for: site)
+            let table = FilterSet.bundled.routes(for: site)
             var used = Set<Int>()
             for c in RouteCase.all(for: site) {
                 let path = String(c.path.prefix { $0 != "?" })

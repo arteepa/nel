@@ -477,444 +477,359 @@
         }
       }
     },
-    "filter.ig.ads.detail" : {
+    "filters.automatic" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removes ads from Home."
+            "value" : "Update automatically"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita los anuncios de Inicio."
+            "value" : "Actualizar automáticamente"
           }
         }
       }
     },
-    "filter.ig.ads.title" : {
+    "filters.automatic.detail" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide ads"
+            "value" : "Checks once a day when you open nel, and sooner after a filter fails."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar anuncios"
+            "value" : "Busca una vez al día cuando abres nel, y antes si un filtro falla."
           }
         }
       }
     },
-    "filter.ig.explore.detail" : {
+    "filters.check" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hides Explore’s posts and reels. Search still works."
+            "value" : "Check for updates"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oculta las publicaciones y reels de Explorar. La búsqueda sigue funcionando."
+            "value" : "Buscar actualizaciones"
           }
         }
       }
     },
-    "filter.ig.explore.title" : {
+    "filters.checking" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empty the Explore grid"
+            "value" : "Checking for updates"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaciar la cuadrícula de Explorar"
+            "value" : "Buscando actualizaciones"
           }
         }
       }
     },
-    "filter.ig.feedReels.detail" : {
+    "filters.footer" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removes reels mixed in with posts."
+            "value" : "To check, nel downloads a small file and its signature from GitHub. It sends nothing about you. Like any website, GitHub sees your iPhone’s IP address."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita los reels mezclados con las publicaciones."
+            "value" : "Para buscar, nel descarga de GitHub un archivo pequeño y su firma. No envía nada sobre ti. Como cualquier sitio web, GitHub ve la dirección IP de tu iPhone."
           }
         }
       }
     },
-    "filter.ig.feedReels.title" : {
+    "filters.lastChecked" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide reels in Home"
+            "value" : "Last checked"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar reels en Inicio"
+            "value" : "Última revisión"
           }
         }
       }
     },
-    "filter.ig.followingFeed.detail" : {
+    "filters.lastChecked.never" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens Home with only the accounts you follow. Instagram shows no stories there."
+            "value" : "Never"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Inicio solo con las cuentas que sigues. Ahí Instagram no muestra historias."
+            "value" : "Nunca"
           }
         }
       }
     },
-    "filter.ig.followingFeed.title" : {
+    "filters.new" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Following feed"
+            "value" : "New"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed de Seguidos"
+            "value" : "Nuevo"
           }
         }
       }
     },
-    "filter.ig.nags.detail" : {
+    "filters.result.network" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removes prompts to get the Instagram app."
+            "value" : "Couldn’t download the filters. Check your internet connection and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita los avisos para descargar la app de Instagram."
+            "value" : "No se pudieron descargar los filtros. Revisa tu conexión a internet e inténtalo de nuevo."
           }
         }
       }
     },
-    "filter.ig.nags.title" : {
+    "filters.result.notSaved" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide app prompts"
+            "value" : "Couldn’t save the new filters. Make sure your iPhone has free space and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar avisos de la app"
+            "value" : "No se pudieron guardar los filtros nuevos. Asegúrate de que tu iPhone tenga espacio libre e inténtalo de nuevo."
           }
         }
       }
     },
-    "filter.ig.reels.detail" : {
+    "filters.result.refused" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocks the Reels feed. A single reel still opens, for example from a message."
+            "value" : "The downloaded file didn’t pass nel’s checks, so your filters stay as they were. Try again later."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquea el feed de Reels. Un reel suelto sí se abre, por ejemplo desde un mensaje."
+            "value" : "El archivo descargado no pasó las comprobaciones de nel, así que tus filtros siguen como estaban. Inténtalo más tarde."
           }
         }
       }
     },
-    "filter.ig.reels.title" : {
+    "filters.result.tooSoon" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Block Reels"
+            "value" : "Checked a moment ago. Wait a few seconds and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquear Reels"
+            "value" : "Se revisó hace un momento. Espera unos segundos e inténtalo de nuevo."
           }
         }
       }
     },
-    "filter.ig.suggested.detail" : {
+    "filters.result.upToDate" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removes suggested accounts and posts from Home."
+            "value" : "You have the latest filters."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita de Inicio las cuentas y publicaciones sugeridas."
+            "value" : "Ya tienes los filtros más recientes."
           }
         }
       }
     },
-    "filter.ig.suggested.title" : {
+    "filters.result.updated" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide suggestions"
+            "value" : "Downloaded new filters. They apply the next time a page loads. To use them now, choose Reload in the menu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar sugerencias"
+            "value" : "Se descargaron filtros nuevos. Se aplican la próxima vez que cargue una página. Para usarlos ya, elige Recargar en el menú."
           }
         }
       }
     },
-    "filter.x.explore.detail" : {
+    "filters.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocks Explore and trends. To search, use Search X in the menu."
+            "value" : "Filters"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquea Explorar y las tendencias. Para buscar, usa Buscar en X en el menú."
+            "value" : "Filtros"
           }
         }
       }
     },
-    "filter.x.explore.title" : {
+    "filters.unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Block Explore"
+            "value" : "Updates aren’t available in this build of nel. Its filters change only when you install a new one."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquear Explorar"
+            "value" : "Las actualizaciones no están disponibles en esta versión de nel. Sus filtros solo cambian cuando instalas una nueva."
           }
         }
       }
     },
-    "filter.x.forYou.detail" : {
+    "filters.useBundled" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens Home on Following and hides the For You tab."
+            "value" : "Use the filters that came with the app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Inicio en Siguiendo y oculta la pestaña Para ti."
+            "value" : "Usar los filtros que venían con la app"
           }
         }
       }
     },
-    "filter.x.forYou.title" : {
+    "filters.useBundled.detail" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide For You"
+            "value" : "nel doesn’t check for updates while this is on. A change applies the next time a page loads."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar Para ti"
+            "value" : "nel no busca actualizaciones mientras esté activado. El cambio se aplica la próxima vez que cargue una página."
           }
         }
       }
     },
-    "filter.x.immersive.detail" : {
+    "filters.version" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stops a video from scrolling into the next one."
+            "value" : "Version"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evita que un video pase al siguiente al deslizar."
+            "value" : "Versión"
           }
         }
       }
     },
-    "filter.x.immersive.title" : {
+    "filters.version.bundled %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One video at a time"
+            "value" : "From %@. Came with the app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un video a la vez"
+            "value" : "Del %@. Venían con la app."
           }
         }
       }
     },
-    "filter.x.nags.detail" : {
+    "filters.version.downloaded %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removes prompts to get the X app."
+            "value" : "From %@. Downloaded."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quita los avisos para descargar la app de X."
-          }
-        }
-      }
-    },
-    "filter.x.nags.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide app prompts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar avisos de la app"
-          }
-        }
-      }
-    },
-    "filter.x.promoted.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes promoted posts."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quita las publicaciones promocionadas."
-          }
-        }
-      }
-    },
-    "filter.x.promoted.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide ads"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar anuncios"
-          }
-        }
-      }
-    },
-    "filter.x.whoToFollow.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes account suggestions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quita las sugerencias de cuentas."
-          }
-        }
-      }
-    },
-    "filter.x.whoToFollow.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide Who to follow"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar A quién seguir"
+            "value" : "Del %@. Descargados."
           }
         }
       }

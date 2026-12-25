@@ -5,6 +5,7 @@ public struct FilterID: RawRepresentable, Hashable, Codable, Sendable {
     public init(rawValue: String) { self.rawValue = rawValue }
 }
 
+/// The filters the app or its tests name. The catalog itself is in `filters.json`.
 public extension FilterID {
     static let igReels = FilterID(rawValue: "ig.reels")
     static let igFeedReels = FilterID(rawValue: "ig.feedReels")
@@ -22,39 +23,29 @@ public extension FilterID {
     static let xNags = FilterID(rawValue: "x.nags")
 }
 
-public struct FilterInfo: Identifiable, Sendable {
+public struct FilterInfo: Identifiable, Equatable, Sendable {
     public let id: FilterID
     public let site: Site
-    /// Localisation keys, "filter.<rawValue>.title" and "filter.<rawValue>.detail". The app supplies the strings.
-    public let titleKey: String
-    public let detailKey: String
+    /// Texts from the filters file by language code. Show them as plain text.
+    public let title: [String: String]
+    public let detail: [String: String]
     public let defaultOn: Bool
 
-    public init(id: FilterID, site: Site, titleKey: String, detailKey: String, defaultOn: Bool) {
+    public init(id: FilterID, site: Site, title: [String: String], detail: [String: String], defaultOn: Bool) {
         self.id = id
         self.site = site
-        self.titleKey = titleKey
-        self.detailKey = detailKey
+        self.title = title
+        self.detail = detail
         self.defaultOn = defaultOn
     }
-}
 
-public enum FilterCatalog {
-    /// Following has no stories, so Instagram opens on its normal Home (the user's decision, 2026-12-24).
-    private static let offByDefault: Set<FilterID> = [.igFollowingFeed]
-
-    public static func filters(for site: Site) -> [FilterInfo] {
-        let ids: [FilterID] = switch site {
-        case .instagram: [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags]
-        case .x: [.xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags]
-        }
-        return ids.map {
-            FilterInfo(id: $0, site: site, titleKey: "filter.\($0.rawValue).title",
-                       detailKey: "filter.\($0.rawValue).detail", defaultOn: !offByDefault.contains($0))
-        }
+    init(_ entry: FilterEntry, site: Site) {
+        self.init(id: FilterID(rawValue: entry.id), site: site, title: entry.title, detail: entry.detail, defaultOn: entry.default)
     }
 
-    static func info(for id: FilterID) -> FilterInfo? {
-        Site.allCases.lazy.flatMap(filters(for:)).first { $0.id == id }
-    }
+    /// In that language, else in English, else the id.
+    public func title(for languageCode: String) -> String { title[languageCode] ?? title["en"] ?? id.rawValue }
+
+    /// In that language, else in English, else nothing.
+    public func detail(for languageCode: String) -> String { detail[languageCode] ?? detail["en"] ?? "" }
 }

@@ -41,6 +41,8 @@ Why no `WKContentRuleList`: it cannot be scoped to SPA routes, toggles would nee
 
 ## 3. File tree and ownership
 
+The filters are no longer in `instagram.js` and `x.js`: see section 17.
+
 Owners: **C** = Core, **F** = Filters, **A** = App shell. Nobody edits a file they do not own.
 
 ```
@@ -68,6 +70,8 @@ AppTests/WebShellTests.swift                  A   (hosted by the app, runs on th
 `project.yml`: app target `Nel` (sources `App/`, package dependency `NelCore`, deployment target 18.0, iPhone only, generated Info.plist with the keys in section 7), unit-test bundle `NelAppTests` (sources `AppTests/`, host app `Nel`), scheme `Nel` that builds the app and runs `NelAppTests`.
 
 ## 4. Swift contract (`NelCore`, all `public`)
+
+The catalog, the route tables and the rules now come from `filters.json`, and the types that read them take a `FilterSet`: see section 17.
 
 ```swift
 enum Site: String, CaseIterable, Codable, Sendable, Identifiable {
@@ -186,6 +190,8 @@ X:
 Because X's Explore tab is the only search entry and is blocked, the app's own menu offers "Search X", which loads `https://x.com/search?q=<encoded>&f=user`.
 
 ## 5. JS engine and message contract
+
+The rules are now data in `filters.json`, with the same shapes written as JSON, and named behaviours live in `engine.js`: see section 17.
 
 Isolated-world global `window.__nel` (file `engine.js`, no dependencies, ES2020):
 
@@ -409,15 +415,15 @@ Seen once, not reproduced: X's profile header sat partway down the page after sc
 - **Instagram ads**: there was no such filter. `ig.ads` hides a post in Home whose label is exactly "Ad" (or the other listed words). Checked signed in, in the simulator, English interface: 3 ads hidden in a short scroll, stories visible. Spanish labels are guesses; ads inside stories are not covered.
 - **Name and look (the user's decision)**: the app, its code, scheme and package are called nel. The icon is "nel" in Unbounded ExtraBold, orange (#FFA063) on near black (#141416). The interface is always dark with the same orange as accent; the sites still follow the iPhone's light or dark setting. The default bundle ID is `local.nel.app`. A phone that already has the app must keep the ID it was installed with (set it in `Config/Local.xcconfig`): iOS treats a new ID as another app and the logins are lost.
 
-## 17. Over-the-air filter updates (design, 2026-12-25; not built yet)
+## 17. Over-the-air filter updates (designed 2026-12-25, built in the same change as this text)
 
-Both sites change their markup without notice, and reinstalling is costly (a free Apple account expires every 7 days). The app will download its filters as a signed data file, check it against fixed limits, and use it from the next page load. Nothing in this section exists in the code yet.
+Both sites change their markup without notice, and reinstalling is costly (a free Apple account expires every 7 days). The app downloads its filters as a signed data file, checks it against fixed limits, and uses it from the next page load. With no public keys in the app, updates are off: nothing would verify, so it makes no request.
 
 ### What is updated
 
 Data only, never downloaded JavaScript. The script runs inside signed-in pages: downloaded code could read messages or act for the user, while a data file can only hide things. Apple's rules are not the constraint (App Review 2.5.2 forbids downloaded code that changes features; selectors in JSON are not code).
 
-| Piece | Today | Over the air |
+| Piece | Before | Now |
 |---|---|---|
 | 16 of the 19 rules (`css`, `match`, `up`, `unless`, `maxArticles`, `curtain`) | `instagram.js`, `x.js` | Data |
 | Label texts of the 4 text rules | same | Data |
@@ -431,7 +437,9 @@ Not fixable this way: anything that needs new behaviour (ads inside stories, a n
 
 ### File format
 
-Source of truth: `filters/instagram.json` and `filters/x.json` at the repository root. The same files are bundled in the app as the fallback and are what the tests load. Published as one file for both sites, so the request does not show which site a person uses.
+Source of truth: `Packages/NelCore/Sources/NelCore/Resources/filters.json`, with its signature beside it in `filters.json.sig`. The same file is bundled in the app as the fallback, loaded by the tests and published, byte for byte. It is one file for both sites, so the request does not show which site a person uses.
+
+It lives inside the package because SwiftPM cannot bundle a file from outside it. A build step that produced the file would need byte-identical output on the maintainer's Mac and in CI for the signature to hold.
 
 ```json
 {
@@ -461,64 +469,97 @@ Source of truth: `filters/instagram.json` and `filters/x.json` at the repository
 - `version` only goes up. The app refuses a file whose version is not higher than the one it uses. A remote rollback is a higher version with the old content.
 - The format number is in the published path (`/filters/v1/`). An incompatible change is published under `/v2/`; older apps keep reading `v1`.
 - A rule may carry `"engine": n`. An app whose engine level is lower skips that rule, not the file. Rules with unknown keys or an unknown behaviour name are skipped the same way.
+- `note` on a rule is a comment for people: whether it was seen working on the real site, in which language, or "Unverified". The app ignores it and never sends it to the page.
 - Settings toggles are built from `filters`. Texts come from the file, in the phone's language, English when missing, shown as plain text with a length limit. A filter the app has never seen follows its `default` and is marked as new in Settings (the user's decision).
 
 ### Hosting and publishing
 
-Same repository, published to GitHub Pages by a GitHub Actions workflow. Pages has a soft limit of 100 GB a month and serves with a 10 minute cache; `raw.githubusercontent.com` rate-limits anonymous requests. Releases stay for the app itself.
+Same repository, published to GitHub Pages by `.github/workflows/publish-filters.yml`, at `https://arteepa.github.io/nel/filters/v1/filters.json` and the same address with `.sig`. Pages has a soft limit of 100 GB a month and serves with a 10 minute cache; `raw.githubusercontent.com` rate-limits anonymous requests. Releases stay for the app itself.
 
-The request is one GET with no cookies, no identifier, no query string and a generic user agent, from a session that shares nothing with the web views. GitHub logs the IP address of whoever asks. This is the only request the app makes to a host other than the two sites, and the README must say so.
+A check is a plain GET for each of those two files, with no cookies, no identifier, no query string and a generic user agent, from a session that shares nothing with the web views. GitHub logs the IP address of whoever asks. This is the only request the app itself makes to a host other than the two sites, and the README says so.
 
 ### Trust
 
 - The file has a detached Ed25519 signature (`filters.json.sig`), checked in the app with CryptoKit over the exact downloaded bytes. A file whose signature does not verify is dropped and tried again at the next check.
 - **The private key lives on the user's Mac, with a backup in their password manager (the user's decision).** CI verifies the signature and publishes; it never signs. A stolen GitHub account is then not enough to reach phones. Cost: every update needs that Mac.
-- The app ships two public keys, main and backup, from the first build that updates over the air. Adding a key later needs a reinstall.
+- The app ships two public keys, main and backup, from the first build that updates over the air. They are in `FilterSignature.publicKeys`. With no keys there, updates are off. Adding a key needs a new build.
 
 Limits the app enforces whatever the file says:
 
 1. Each site's hosts, home page and data store are fixed in the app.
-2. Sign-in, settings and message routes are classified first by patterns in the app. The file cannot reclassify them, so rule 1 of section 6 holds.
-3. Redirects go only to a path on the same site (starts with one `/`, resolves to the site's host).
+2. Sign-in, settings and message routes are classified first by patterns in the app. The file cannot reclassify them, so rule 1 of section 6 holds. On X the same floor makes every `/i/...` page the app does not know `other`, so an unknown sign-in step gets no filters; a new `/i/...` page needs a build before it can have any. A rule may not name `auth`, `settings` or `dm` in `on`: unlike section 6, a file cannot ask for rules in messages at all.
+3. Redirects go only to a path on the same site (starts with one `/`, resolves to the site's host), and never to a protected route, so a file cannot send anyone to a sign-out address. `$1` must be a whole path segment or sit in the query.
 4. A rule can only hide, with the declarations the engine writes. Section 6 guards and the watchdog stay as they are.
 5. Selectors may not contain `{`, `}`, `;`, `@` or a backslash. Filter ids, rule ids and route classes match a fixed pattern, since they are written into selectors.
 6. Size limits: 256 KB, 200 rules a site, and a maximum length for selectors, texts and route patterns. Route patterns are limited to a subset without nested repetition.
-7. Behaviours are asked for by name. The file describes no click, scroll or timing.
+7. Behaviours are asked for by name. The file describes no click, scroll or timing. `preferFollowing`, which clicks, runs only on X's Home; `pinPager` only on reel and media routes.
 8. The bridge keeps its five message shapes. Nothing read from a page leaves the app.
 9. Downloaded bytes are never spliced into the script. They are decoded into Swift types and encoded again by `ScriptBuilder`.
 
 What remains: a correctly signed but hostile file could hide chosen things (one account's posts, for example) or break pages. It cannot read or send anything.
 
-To close before building: tier 1 `css` rules are checked only on their last compound, so `main > div` passes and only the watchdog catches it. The validator must refuse selectors that can match a direct child of `main` or `body`.
+The validator (`FilterValidator`, with one `Failure` case per limit) refuses more than the engine does. A hiding selector may never have a direct child of `main`, `[role="main"]`, `body` or `html` as its subject, however specific, and a `css` rule may not end in a bare `div`, `section` or similar, because tier 1 has no runtime guard. Route patterns are a small subset: only single characters repeat, groups may only be optional, no backreferences or lookbehind. The engine's own check (`isSafeSubject`) is looser and is still worth tightening to match.
 
 ### App behaviour
 
 - **When**: on launch or return to the foreground if 24 hours have passed, and sooner (at most once an hour) after a rule trips. Automatic updates are on by default, with a switch in Settings (the user's decision).
 - **Cache**: the current file and the one before it, in Application Support. Without a network the app uses what it has. It uses the higher version of the cached file and the bundled one.
-- **Swap**: written to a temporary file, renamed, and applied at the next full page load, never in the middle of a page.
+- **Swap**: written to temporary files, renamed, and applied at the next full page load, never in the middle of a page. Each session keeps the setup of the open page and the next one apart: route changes inside the page use the set its script was built from, full navigations use the new one. A page restored by Back with an older script is loaded again.
+- **Redirects**: the download refuses a redirect to another host. Moving the published file to a custom domain would stop installed apps from updating.
 - **Automatic rollback**: if the watchdog empties a page twice in the first 24 hours of a new version, the app goes back to the previous file and does not install that version again.
 - **Settings**: the filter version and when it was last checked, "Check for updates", "Update automatically", and "Use the filters that came with the app".
 
 ### Tests and finding breakage
 
-The repository has no CI today. For every pull request that touches `filters/`, on a macOS runner:
+`tests.yml` runs on every pull request and every push to `main`, on a macOS runner:
 
-- the same validator the app uses, run as a command;
-- `FilterTests` against the fixtures;
-- checks: no generated class names, every text label in English and Spanish, unique ids, a higher version, a valid signature before publishing.
+- `nel-filters validate`, the same validator the app uses;
+- `nel-filters lint`: no generated class names, every text label in English and Spanish, unique ids;
+- `FilterTests` against the fixtures.
+
+Contributors do not raise the version or sign, so there a version that was not raised and a signature that does not match only leave a notice. `publish-filters.yml` requires both: without a valid signature it ends without publishing and says so, and it fails if a signed file changed but its version is not higher than the published one.
 
 Without collecting data: Diagnostics already counts matches per rule, on screen only. A "Report a problem" button would open a GitHub issue filled in with the filter version, rule ids and counts, with no paths, which the user reads and edits before sending. Later, a local hint when a filter that used to match has been at zero for days.
 
 ### Flow
 
-1. A pull request changes `filters/x.json` and its fixture. CI validates and runs the tests.
-2. After the merge, the user runs one command on their Mac that raises the version and signs, and pushes the signature.
+1. A pull request changes `filters.json` and its fixture. CI validates and runs the tests.
+2. After the merge, the maintainer raises the version and signs on their Mac, and pushes both files.
 3. The workflow verifies the signature and publishes to Pages.
 4. The phone downloads, checks signature, version and limits, stores the file, and applies it at the next page load.
 
+### Maintainer steps
+
+Once, in the repository's settings: Pages, with GitHub Actions as the source.
+
+Once, for the keys, from the repository root:
+
+```sh
+swift run --package-path Packages/NelCore nel-filters keygen main      # private key into the login Keychain, prints the public key
+swift run --package-path Packages/NelCore nel-filters keygen backup
+swift run --package-path Packages/NelCore nel-filters export-key main  # prints the private key: only into the password manager
+swift run --package-path Packages/NelCore nel-filters export-key backup
+```
+
+Save both private keys in the password manager. Never commit them or paste them anywhere else. Paste the two public keys into `FilterSignature.publicKeys`, commit, and ship a build. Phones on an earlier build do not update.
+
+For each update, on an up-to-date `main`:
+
+```sh
+FILTERS=Packages/NelCore/Sources/NelCore/Resources/filters.json
+# edit $FILTERS, or merge the pull request that does
+swift run --package-path Packages/NelCore nel-filters bump "$FILTERS"
+swift run --package-path Packages/NelCore nel-filters sign "$FILTERS"
+git add "$FILTERS" "$FILTERS.sig"
+git commit -m "Publish filters"
+git push
+```
+
+Sign last: any later change to the file, even a space, breaks the signature. The push starts `publish-filters.yml`, which can also be run by hand from the Actions tab.
+
 ### Build order
 
-1. Move rules, routes and the catalog into `filters/*.json`, and `preferFollowing` into the engine. The app behaves the same and makes no request.
+1. Move rules, routes and the catalog into `filters.json`, and `preferFollowing` into the engine. The app behaves the same and makes no request.
 2. The validator with the limits above, shared by the app and CI.
 3. Download, signature, cache, rollback and the Settings section.
 4. The test workflow and the publishing workflow.

@@ -22,7 +22,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         XCTAssertEqual(store.enabled(for: .x).count, 6)
         XCTAssertEqual(store.enabled(for: .instagram).count, 6)
 
-        XCTAssertFalse(store.isEnabled(.igFollowingFeed), "Following has no stories")
+        XCTAssertFalse(store.isEnabled(.igFollowingFeed), "Following has no stories, so Instagram opens on its normal Home (the user's decision, 2026-12-24)")
 
         store.setEnabled(false, for: .xExplore)
         store.setEnabled(false, for: .xExplore)
@@ -87,7 +87,7 @@ final class SettingsAndBridgeTests: XCTestCase {
 
     func testScriptsAreValidJavaScript() throws {
         for site in Site.allCases {
-            let config = BridgeConfig(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)), debug: false)
+            let config = BridgeConfig(site: site, enabled: Set(FilterSet.bundled.filters(for: site).map(\.id)), debug: false)
             let source = try ScriptBuilder.userScriptSource(config: config)
             XCTAssertTrue(source.contains("__nel.boot({"))
             for script in [source, ScriptBuilder.updateCall(config: config), ScriptBuilder.pauseCall(true), ScriptBuilder.pauseCall(false)] {

@@ -19,9 +19,20 @@ nel opens each site's mobile web page inside an app and hides the parts built to
 ## Privacy
 
 - You sign in on the site's own page. nel does not read your password, cookies, messages or anything else on the page.
-- nel has no server, no analytics and no third-party code. Today it connects only to the sites you open.
+- nel has no server, no analytics and no third-party code. Besides the sites you open, it connects only to GitHub Pages, to check for new filters.
+- That check runs about once a day, and sooner if a filter breaks a page. It sends no cookies, no identifier and nothing about you or the sites you use. GitHub logs the IP address it comes from, as any web host does. You can turn it off in Settings.
 - The filters report rule names and counts to the app, never text or addresses with their query. See section 5 of [`docs/PLAN.md`](docs/PLAN.md).
 - The code is small enough to read in an afternoon. Please do.
+
+## How filters update
+
+The sites change often, so nel can download new filters without a new install.
+
+- The download is data: a list of what to hide and which pages to block. It is never code.
+- It comes from this repository, through GitHub Pages, and is signed on the maintainer's Mac. nel drops a file whose signature or limits do not check out and keeps the filters it has.
+- To stop the automatic checks, turn off "Update automatically" in Settings. A build with no public keys in it never checks.
+
+Section 17 of [`docs/PLAN.md`](docs/PLAN.md) has the details.
 
 ## Where it stands
 
@@ -75,8 +86,8 @@ The app's own tests run in the simulator from Xcode (scheme `Nel`).
 | Path | What it holds |
 |---|---|
 | `App/` | The iPhone app (SwiftUI and `WKWebView`) |
-| `Packages/NelCore/` | Filter list, navigation rules and settings |
-| `Packages/NelCore/Sources/NelCore/Resources/` | The filters: `instagram.js`, `x.js` and the engine that runs them |
+| `Packages/NelCore/` | Navigation rules, settings, filter updates and the `nel-filters` command |
+| `Packages/NelCore/Sources/NelCore/Resources/` | The filters (`filters.json`) and the engine that runs them (`engine.js`) |
 | `docs/PLAN.md` | Design, limits and what has been checked on the real sites |
 | `docs/BRAND.md` | Logo, colours, type, interface and voice |
 

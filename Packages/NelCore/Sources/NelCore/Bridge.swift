@@ -9,11 +9,11 @@ public struct BridgeConfig: Codable, Equatable, Sendable {
     public let debug: Bool
 
     /// Filters belonging to another site are ignored.
-    public init(site: Site, enabled: Set<FilterID>, debug: Bool) {
+    public init(site: Site, enabled: Set<FilterID>, debug: Bool, filters: FilterSet = .bundled) {
         v = 1
         self.site = site.rawValue
-        self.enabled = enabled.intersection(FilterCatalog.filters(for: site).map(\.id)).map(\.rawValue).sorted()
-        routes = NavigationPolicy.routeTable(for: site)
+        self.enabled = enabled.intersection(filters.filters(for: site).map(\.id)).map(\.rawValue).sorted()
+        routes = filters.routes(for: site)
         home = site.homeURL.path()
         self.debug = debug
     }
