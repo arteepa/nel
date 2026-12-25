@@ -41,7 +41,7 @@ import WebKit
     func baitIsLiveElsewhere(fixture: String, url: String) async throws {
         let plain = try await Page(fixture, at: url, script: false)
         let filtered = try await Page(fixture, at: url)
-        try await filtered.expect(hidden: ["bait-tab"])
+        try await filtered.expect(hidden: [fixture.hasPrefix("x-") ? "promoted" : "bait-tab"])
         #expect(try await filtered.snapshot() != plain.snapshot())
     }
 
@@ -176,7 +176,7 @@ import WebKit
     }
 
     @Test func turningTheFilterOffLiftsTheCurtain() async throws {
-        let page = try await Page("x-status", at: Self.x + "/explore")
+        let page = try await Page("x-status", at: Self.x + "/i/trends")
         try await page.expect(hidden: ["tweet"])
         try await page.update([])
         try await page.expect(visible: ["tweet", "tab-explore"])

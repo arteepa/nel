@@ -88,8 +88,8 @@
           "title": { "en": "Hide For You", "es": "Ocultar Para ti" },
           "detail": { "en": "Opens Home on Following and hides the For You tab.", "es": "Abre Inicio en Siguiendo y oculta la pestaña Para ti." } },
         { "id": "x.explore", "default": true,
-          "title": { "en": "Block Explore", "es": "Bloquear Explorar" },
-          "detail": { "en": "Blocks Explore and trends. To search, use Search X in the menu.", "es": "Bloquea Explorar y las tendencias. Para buscar, usa Buscar en X en el menú." } },
+          "title": { "en": "Empty Explore", "es": "Vaciar Explorar" },
+          "detail": { "en": "Hides Explore’s trends, news and posts. Search still works.", "es": "Oculta las tendencias, noticias y publicaciones de Explorar. La búsqueda sigue funcionando." } },
         { "id": "x.whoToFollow", "default": true,
           "title": { "en": "Hide Who to follow", "es": "Ocultar A quién seguir" },
           "detail": { "en": "Removes account suggestions.", "es": "Quita las sugerencias de cuentas." } },
@@ -105,7 +105,8 @@
       ],
       "routes": [
         { "pattern": "^/home/?$", "cls": "home" },
-        { "pattern": "^/(explore|i/trends)(/|$)", "cls": "explore", "blockedBy": "x.explore", "redirect": "/home" },
+        { "pattern": "^/explore(/|$)", "cls": "explore" },
+        { "pattern": "^/i/trends(/|$)", "cls": "explore", "blockedBy": "x.explore", "redirect": "/home" },
         { "pattern": "^/search(/|$)", "cls": "search" },
         { "pattern": "^/notifications(/|$)", "cls": "notifications" },
         { "pattern": "^/(compose|intent)/", "cls": "compose" },
@@ -126,9 +127,15 @@
             "[role=\"tablist\"] > [role=\"presentation\"]:first-child:not(:only-child):not(:has(a[href]:not([href=\"/home\"])))"
           ],
           "note": "Unverified. The legacy form needs a second tab, and a first tab that is not a link to somewhere else." },
-        { "id": "x.explore.tab", "filter": "x.explore", "on": "*",
-          "css": ["a[href=\"/explore\"]"],
-          "note": "Seen live 2026-12-23." },
+        { "id": "x.explore.cells", "filter": "x.explore", "on": ["explore"],
+          "css": [
+            "main [data-testid=\"cellInnerDiv\"]:not([role=\"listbox\"] *):not(:has(input, [role=\"listbox\"]))",
+            "main article:not([role=\"listbox\"] *)",
+            "main [data-testid=\"trend\"]",
+            "main [role=\"tablist\"]:has(a[href^=\"/explore\"]):not(:has(input, a[href=\"/home\"]))",
+            "main [role=\"progressbar\"]:not([role=\"listbox\"] *)"
+          ],
+          "note": "Looked right to the user, signed in on the iPhone, 2026-12-25; not counted per selector. The Explore button and its search box stay; trends, news, posts and the section tabs go. Suggestions while typing are a listbox. /search is another route class, so results stay." },
         { "id": "x.whoToFollow.cells", "filter": "x.whoToFollow", "on": ["home", "post", "profile"],
           "css": [
             "main:has(article) [data-testid=\"cellInnerDiv\"]:has([data-testid=\"UserCell\"])",

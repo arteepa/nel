@@ -46,7 +46,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         XCTAssertEqual(json["enabled"] as? [String], ["x.explore", "x.nags"])
         XCTAssertEqual(json["home"] as? String, "/home")
         XCTAssertEqual(BridgeConfig(site: .instagram, enabled: [], debug: false).home, "/")
-        let explore = try XCTUnwrap((json["routes"] as? [[String: Any]])?.first { $0["cls"] as? String == "explore" })
+        let explore = try XCTUnwrap((json["routes"] as? [[String: Any]])?.first { $0["blockedBy"] != nil && $0["cls"] as? String == "explore" })
         XCTAssertEqual(explore["blockedBy"] as? String, "x.explore")
         XCTAssertNotNil(explore["pattern"] as? String)
     }

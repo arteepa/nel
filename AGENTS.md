@@ -4,7 +4,7 @@ iPhone app (iOS 18+) that shows Instagram and X mobile web in a `WKWebView` and 
 
 - `project.yml` is the source of truth; run `xcodegen generate` after changing it or adding files. `Nel.xcodeproj` is generated and ignored.
 - Signing lives in `Config/Local.xcconfig` (ignored). Do not change the bundle ID or `Site.dataStoreID`: that signs users out.
-- Filters: `Packages/NelCore/Sources/NelCore/Resources/filters.json` (rules, routes, catalog and its texts; data only), run by `engine.js` beside it. Only the maintainer raises `version` and signs. Read `docs/PLAN.md` sections 5 and 6 (safety rules) before touching them; sections 12 to 17 override earlier ones.
+- Filters: `Packages/NelCore/Sources/NelCore/Resources/filters.json` (rules, routes, catalog and its texts; data only), run by `engine.js` beside it. Only the maintainer raises `version` and signs. Read `docs/PLAN.md` sections 5 and 6 (safety rules) before touching them; sections 12 to 18 override earlier ones.
 - The app must not read, log or send credentials, cookies, messages or page content. It does not bypass CAPTCHAs or sign-in checks.
 - Fixtures are hand-written. Do not paste site markup.
 - Read `docs/BRAND.md` before changing the look, the icon or UI text.

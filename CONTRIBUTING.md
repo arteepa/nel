@@ -25,7 +25,7 @@ A rule has an `id`, the `filter` it belongs to and the page types it runs `on`, 
 - `match` and `up`: find an element, hide the ancestor. Add `text` to match only elements with that exact label.
 - `behavior`: the name of something built into the app. A new behaviour is app code, not a filter.
 
-Sections 5 and 17 of [`docs/PLAN.md`](docs/PLAN.md) have the details, and section 6 the safety rules. Read them first; sections 12 to 17 override earlier ones.
+Sections 5 and 17 of [`docs/PLAN.md`](docs/PLAN.md) have the details, and section 6 the safety rules. Read them first; sections 12 to 18 override earlier ones.
 
 The rules that matter most:
 

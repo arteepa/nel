@@ -30,14 +30,14 @@ extension WebShellTests {
         XCTAssertEqual(loads, [])
         session.apply(enabled: [FilterID(rawValue: "x.lists")], debug: false)
         XCTAssertEqual(session.policy.filters.version, old)
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await wait { self.loads == [Site.x.homeURL] && session.webView?.url == Site.x.homeURL && session.progress == 1 }
 
         // That was a full load: policy and script changed together.
         XCTAssertEqual(session.policy.filters.version, 9_000_000_000)
         version = try await js(WebViewFactory.versionCall, session, WebViewFactory.world) as? Int
         XCTAssertEqual(version, 9_000_000_000)
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(loads.count, 1)
         try await js("history.pushState({}, '', '/lists'); 0", session)

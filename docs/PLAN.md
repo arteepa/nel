@@ -565,3 +565,9 @@ Sign last: any later change to the file, even a space, breaks the signature. The
 4. The test workflow and the publishing workflow.
 
 Later: the Following tab's selectors as parameters of the behaviour, the report button, the zero-match hint, a mirror, third-party lists, more languages.
+
+## 18. X's search button stays (2026-12-25)
+
+- **The user's decision**: the Explore button in X's bar is visible, because it is the way to search. This replaces the X Explore rows in sections 4, 5 and 14. "Search X" stays in the menu.
+- `/explore` and its tabs open; `x.explore` now empties them (`x.explore.cells`: trends, news, posts, section tabs, spinner), as on Instagram. The search box and its suggestions stay. `/i/trends` is still blocked, and `/search` results only lose their ads.
+- **Checked by the user on their iPhone, signed in (2026-12-25)**: the button and the emptied Explore page look right. Not measured: whether X keeps loading more items in the background once the list is empty, and how many elements each selector matches.
