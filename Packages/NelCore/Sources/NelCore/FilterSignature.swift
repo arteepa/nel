@@ -2,9 +2,12 @@ import CryptoKit
 import Foundation
 
 public enum FilterSignature {
-    /// Base64 Ed25519 public keys the app accepts. Empty until the maintainer generates keys: with no keys
-    /// nothing verifies and the app never updates.
-    public static let publicKeys: [String] = []
+    /// Base64 Ed25519 public keys the app accepts: the maintainer's main key, then the backup. With no keys
+    /// nothing verifies and the app never updates. Adding or replacing a key needs a new build.
+    public static let publicKeys: [String] = [
+        "gVEHxz1C8MZsfaNTwDKLpige07uvafZbuSkuQXKx3cE=",
+        "LtlUBknFwi9AaE6OjmOHZNq1mAWeIpjHTXNNwSh8rmg=",
+    ]
 
     /// - data: the exact bytes of `filters.json`.
     /// - signature: the contents of `filters.json.sig`, which is base64 text. Whitespace around it is ignored.
