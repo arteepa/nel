@@ -487,24 +487,25 @@ A check is a plain GET for each of those two files, with no cookies, no identifi
 Limits the app enforces whatever the file says:
 
 1. Each site's hosts, home page and data store are fixed in the app.
-2. Sign-in, settings and message routes are classified first by patterns in the app. The file cannot reclassify them, so rule 1 of section 6 holds.
-3. Redirects go only to a path on the same site (starts with one `/`, resolves to the site's host).
+2. Sign-in, settings and message routes are classified first by patterns in the app. The file cannot reclassify them, so rule 1 of section 6 holds. On X the same floor makes every `/i/...` page the app does not know `other`, so an unknown sign-in step gets no filters; a new `/i/...` page needs a build before it can have any. A rule may not name `auth`, `settings` or `dm` in `on`: unlike section 6, a file cannot ask for rules in messages at all.
+3. Redirects go only to a path on the same site (starts with one `/`, resolves to the site's host), and never to a protected route, so a file cannot send anyone to a sign-out address. `$1` must be a whole path segment or sit in the query.
 4. A rule can only hide, with the declarations the engine writes. Section 6 guards and the watchdog stay as they are.
 5. Selectors may not contain `{`, `}`, `;`, `@` or a backslash. Filter ids, rule ids and route classes match a fixed pattern, since they are written into selectors.
 6. Size limits: 256 KB, 200 rules a site, and a maximum length for selectors, texts and route patterns. Route patterns are limited to a subset without nested repetition.
-7. Behaviours are asked for by name. The file describes no click, scroll or timing.
+7. Behaviours are asked for by name. The file describes no click, scroll or timing. `preferFollowing`, which clicks, runs only on X's Home; `pinPager` only on reel and media routes.
 8. The bridge keeps its five message shapes. Nothing read from a page leaves the app.
 9. Downloaded bytes are never spliced into the script. They are decoded into Swift types and encoded again by `ScriptBuilder`.
 
 What remains: a correctly signed but hostile file could hide chosen things (one account's posts, for example) or break pages. It cannot read or send anything.
 
-The engine checks tier 1 `css` rules only on their last compound, so it would let `main > div` through and only the watchdog would catch it. The validator must refuse selectors that can match a direct child of `main` or `body`.
+The validator (`FilterValidator`, with one `Failure` case per limit) refuses more than the engine does. A hiding selector may never have a direct child of `main`, `[role="main"]`, `body` or `html` as its subject, however specific, and a `css` rule may not end in a bare `div`, `section` or similar, because tier 1 has no runtime guard. Route patterns are a small subset: only single characters repeat, groups may only be optional, no backreferences or lookbehind. The engine's own check (`isSafeSubject`) is looser and is still worth tightening to match.
 
 ### App behaviour
 
 - **When**: on launch or return to the foreground if 24 hours have passed, and sooner (at most once an hour) after a rule trips. Automatic updates are on by default, with a switch in Settings (the user's decision).
 - **Cache**: the current file and the one before it, in Application Support. Without a network the app uses what it has. It uses the higher version of the cached file and the bundled one.
-- **Swap**: written to a temporary file, renamed, and applied at the next full page load, never in the middle of a page.
+- **Swap**: written to temporary files, renamed, and applied at the next full page load, never in the middle of a page. Each session keeps the setup of the open page and the next one apart: route changes inside the page use the set its script was built from, full navigations use the new one. A page restored by Back with an older script is loaded again.
+- **Redirects**: the download refuses a redirect to another host. Moving the published file to a custom domain would stop installed apps from updating.
 - **Automatic rollback**: if the watchdog empties a page twice in the first 24 hours of a new version, the app goes back to the previous file and does not install that version again.
 - **Settings**: the filter version and when it was last checked, "Check for updates", "Update automatically", and "Use the filters that came with the app".
 
