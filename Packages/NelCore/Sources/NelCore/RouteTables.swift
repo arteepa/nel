@@ -36,46 +36,39 @@ public struct RouteRule: Codable, Equatable, Sendable {
         self.unlessQuery = unlessQuery
         self.pinnedBy = pinnedBy
     }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+        case pattern, cls, blockedBy, redirect, pinGroup, rewrittenBy, unlessQuery, pinnedBy
+    }
+
+    public init(from decoder: Decoder) throws {
+        try decoder.refuseUnknownKeys(CodingKeys.self)
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        pattern = try c.decode(String.self, forKey: .pattern)
+        cls = try c.decode(RouteClass.self, forKey: .cls)
+        blockedBy = try c.decodeIfPresent(FilterID.self, forKey: .blockedBy)
+        redirect = try c.decodeIfPresent(String.self, forKey: .redirect)
+        pinGroup = try c.decodeIfPresent(Int.self, forKey: .pinGroup)
+        rewrittenBy = try c.decodeIfPresent(FilterID.self, forKey: .rewrittenBy)
+        unlessQuery = try c.decodeIfPresent(String.self, forKey: .unlessQuery)
+        pinnedBy = try c.decodeIfPresent(FilterID.self, forKey: .pinnedBy)
+    }
 }
 
-enum RouteTables {
-    static let instagram: [RouteRule] = [
-        RouteRule(pattern: #"^/(accounts|challenge|auth_platform|oauth|consent|legal|privacy|terms)(/|$)"#, cls: .auth),
-        RouteRule(pattern: #"^/reels/?$"#, cls: .reelsFeed, blockedBy: .igReels, redirect: "/"),
-        RouteRule(pattern: #"^/reels/(audio|trending)(/|$)"#, cls: .reelsFeed, blockedBy: .igReels, redirect: "/"),
-        RouteRule(pattern: #"^/reels/([A-Za-z0-9_-]+)/?$"#, cls: .reel, redirect: "/reel/$1/",
-                  pinGroup: 1, rewrittenBy: .igReels, pinnedBy: .igReels),
-        RouteRule(pattern: #"^/reel/([A-Za-z0-9_-]+)/?$"#, cls: .reel, pinGroup: 1, pinnedBy: .igReels),
-        RouteRule(pattern: #"^/[^/]+/reel/([A-Za-z0-9_-]+)/?$"#, cls: .reel, pinGroup: 1, pinnedBy: .igReels),
-        RouteRule(pattern: #"^/explore/?$"#, cls: .explore),
-        RouteRule(pattern: #"^/popular(/|$)"#, cls: .explore),
-        RouteRule(pattern: #"^/explore/search(/|$)"#, cls: .search),
-        RouteRule(pattern: #"^/direct(/|$)"#, cls: .dm),
-        RouteRule(pattern: #"^/stories(/|$)"#, cls: .stories),
-        RouteRule(pattern: #"^/p/"#, cls: .post),
-        RouteRule(pattern: #"^/[^/]+/p/"#, cls: .post),
-        RouteRule(pattern: #"^/$"#, cls: .home, redirect: "/?variant=following",
-                  rewrittenBy: .igFollowingFeed, unlessQuery: "variant"),
-        RouteRule(pattern: #"^/[^/]"#, cls: .profile),
-    ]
-
-    static let x: [RouteRule] = [
-        RouteRule(pattern: #"^/(i/flow|login|logout|signup|account|i/oauth2|oauth|sessions|session)(/|$)"#, cls: .auth),
-        RouteRule(pattern: #"^/settings(/|$)"#, cls: .settings),
-        RouteRule(pattern: #"^/home/?$"#, cls: .home),
-        RouteRule(pattern: #"^/(explore|i/trends)(/|$)"#, cls: .explore, blockedBy: .xExplore, redirect: "/home"),
-        RouteRule(pattern: #"^/search(/|$)"#, cls: .search),
-        RouteRule(pattern: #"^/(messages|i/chat)(/|$)"#, cls: .dm),
-        RouteRule(pattern: #"^/notifications(/|$)"#, cls: .notifications),
-        RouteRule(pattern: #"^/(compose|intent)/"#, cls: .compose),
-        RouteRule(pattern: #"^/[^/]+/status/(\d+)/(video|photo)/\d+"#, cls: .media, pinGroup: 1, pinnedBy: .xImmersive),
-        // The signed-in player, seen live 2026-12-23. Its path keeps the first video's id while the pager moves on.
-        RouteRule(pattern: #"^/[^/]+/status/(\d+)/media[Vv]iewer/?$"#, cls: .media, pinGroup: 1, pinnedBy: .xImmersive),
-        RouteRule(pattern: #"^/i/(videos|video)/(\d+)"#, cls: .media, pinGroup: 2, pinnedBy: .xImmersive),
-        RouteRule(pattern: #"^/[^/]+/status/\d+"#, cls: .post),
-        RouteRule(pattern: #"^/i/(bookmarks|lists|communities|user)(/|$)"#, cls: .profile),
-        // X's own pages, sign-in steps among them. Unknown ones get no filters.
-        RouteRule(pattern: #"^/i(/|$)"#, cls: .other),
-        RouteRule(pattern: #"^/[^/]"#, cls: .profile),
-    ]
+/// Sign-in, settings and message routes. Always matched before the file's routes, so no file can give these
+/// pages another class, block them or redirect them.
+enum ProtectedRoutes {
+    static func routes(for site: Site) -> [RouteRule] {
+        switch site {
+        case .instagram: [
+            RouteRule(pattern: #"^/(accounts|challenge|auth_platform|oauth|consent|legal|privacy|terms)(/|$)"#, cls: .auth),
+            RouteRule(pattern: #"^/direct(/|$)"#, cls: .dm),
+        ]
+        case .x: [
+            RouteRule(pattern: #"^/(i/flow|login|logout|signup|account|i/oauth2|oauth|sessions|session)(/|$)"#, cls: .auth),
+            RouteRule(pattern: #"^/settings(/|$)"#, cls: .settings),
+            RouteRule(pattern: #"^/(messages|i/chat)(/|$)"#, cls: .dm),
+        ]
+        }
+    }
 }

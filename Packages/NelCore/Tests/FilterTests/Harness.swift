@@ -46,7 +46,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     private var loadStarted = false
 
     /// - script: false loads the page without nel, for comparison.
-    /// - extraRules: JS array source, registered after the site pack.
+    /// - extraRules: JS array source, registered after the site's own rules.
     init(_ fixture: String, at url: String, enabled: Set<FilterID>? = nil, script: Bool = true,
          extraRules: String? = nil, debug: Bool = false, setup: String? = nil) async throws {
         let base = URL(string: url)!
@@ -66,7 +66,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             var source = try ScriptBuilder.userScriptSource(config: config(enabled, debug: debug))
             if let extraRules {
                 source = source.replacingOccurrences(
-                    of: "__nel.boot(", with: "__nel.register('\(site.rawValue)', \(extraRules), {});\n__nel.boot(")
+                    of: "__nel.boot(", with: "__nel.register('\(site.rawValue)', \(extraRules));\n__nel.boot(")
             }
             content.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
                                                forMainFrameOnly: true, in: Self.world))
@@ -82,7 +82,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     func config(_ enabled: Set<FilterID>?, debug: Bool = false) -> BridgeConfig {
-        BridgeConfig(site: site, enabled: enabled ?? Set(FilterCatalog.filters(for: site).map(\.id)), debug: debug)
+        BridgeConfig(site: site, enabled: enabled ?? Set(FilterSet.bundled.filters(for: site).map(\.id)), debug: debug)
     }
 
     // MARK: Page access

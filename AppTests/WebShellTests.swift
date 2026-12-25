@@ -76,12 +76,16 @@ final class WebShellTests: XCTestCase {
     }
 
     func testEveryStringExistsInBothLanguages() throws {
-        let filterKeys = Site.allCases.flatMap(FilterCatalog.filters(for:)).flatMap { [$0.titleKey, $0.detailKey] }
+        let filters = Site.allCases.flatMap(FilterSet.bundled.filters(for:))
+        XCTAssertEqual(filters.count, 13)
         let privacy = ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryAddUsageDescription"]
         var keys: [Set<String>] = []
         for language in ["en", "es"] {
             let table = try strings("Localizable", language)
-            for key in filterKeys { XCTAssertFalse((table[key] ?? "").isEmpty, "\(language) \(key)") }
+            for info in filters {
+                XCTAssertFalse((info.title[language] ?? "").isEmpty, "\(language) \(info.id.rawValue)")
+                XCTAssertFalse((info.detail[language] ?? "").isEmpty, "\(language) \(info.id.rawValue)")
+            }
             let info = try strings("InfoPlist", language)
             for key in privacy { XCTAssertFalse((info[key] ?? "").isEmpty, "\(language) \(key)") }
             keys.append(Set(table.keys))
@@ -325,7 +329,7 @@ final class WebShellTests: XCTestCase {
                 return webView.loadHTMLString("<!doctype html><body>" + html(request.url!), baseURL: request.url)
             },
             openExternally: { [weak self] in self?.opened.append($0) })
-        let session = SiteSession(site: site, enabled: Set(FilterCatalog.filters(for: site).map(\.id)), debug: false,
+        let session = SiteSession(site: site, enabled: Set(FilterSet.bundled.filters(for: site).map(\.id)), debug: false,
                                   dataStore: WKWebsiteDataStore(forIdentifier: id), environment: environment)
         let webView = session.makeWebViewIfNeeded()
         webView.frame = window.bounds

@@ -12,7 +12,7 @@ struct SettingsView: View {
             Form {
                 ForEach(Site.allCases) { site in
                     Section {
-                        ForEach(FilterCatalog.filters(for: site)) { FilterRow(model: model, info: $0) }
+                        ForEach(model.filters.filters(for: site)) { FilterRow(model: model, info: $0) }
                         clearButton(for: site)
                     } header: {
                         Text(verbatim: site.displayName)
@@ -72,8 +72,8 @@ private struct FilterRow: View {
     var body: some View {
         Toggle(isOn: Binding(get: { model.isEnabled(info.id) }, set: { model.setEnabled($0, for: info.id) })) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.string(info.titleKey))
-                Text(L10n.string(info.detailKey))
+                Text(verbatim: info.title(for: L10n.language))
+                Text(verbatim: info.detail(for: L10n.language))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

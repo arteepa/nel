@@ -67,6 +67,8 @@ final class AppModel {
         open(target.url, on: target.site)
     }
 
+    var filters: FilterSet { settings.filters }
+
     func isEnabled(_ id: FilterID) -> Bool {
         _ = settingsRevision
         return settings.isEnabled(id)

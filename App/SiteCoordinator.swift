@@ -163,9 +163,10 @@ final class SiteCoordinator: NSObject {
 
     private func showBlockedToast(for url: URL) {
         let cls = session.policy.classify(url)
-        guard let filter = NavigationPolicy.routeTable(for: session.site).first(where: { $0.cls == cls && $0.blockedBy != nil })?.blockedBy,
-              let info = FilterCatalog.filters(for: session.site).first(where: { $0.id == filter }) else { return }
-        session.showToast(String(localized: "toast.blocked \(L10n.string(info.titleKey))"))
+        let filters = session.policy.filters
+        guard let filter = filters.routes(for: session.site).first(where: { $0.cls == cls && $0.blockedBy != nil })?.blockedBy,
+              let info = filters.filters(for: session.site).first(where: { $0.id == filter }) else { return }
+        session.showToast(String(localized: "toast.blocked \(info.title(for: L10n.language))"))
     }
 
     // MARK: - Script messages
