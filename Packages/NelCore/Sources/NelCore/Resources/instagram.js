@@ -59,7 +59,70 @@ __nel.register('instagram', [
     unless: 'a[href], article, video', maxArticles: 0,
     text: ['Use the app', 'Usar la app', 'Usar la aplicación'],
   },
+  // The signed-out front page, seen on iOS 2026-12-25 (English): a large "Open Instagram" button that
+  // tries to leave for the app, which nel refuses, above a small "Log in". The only rule that restyles
+  // instead of hiding (PLAN section 19). The Spanish labels are guesses.
+  { id: 'ig.nags.landing', filter: 'ig.nags', on: ['home'], behavior: 'landing' },
 ], {
   pinReel: (ctx) => ctx.pinPager(ctx.report),
   quiet: (ctx) => ctx.quietVideos(),
+
+  // Hides the button that opens the app and gives its look to "Log in". Reads two short labels and
+  // computed styles; writes inline styles on those two elements and the line around "Log in", and puts
+  // them back on stop.
+  landing(ctx) {
+    const OPEN = ['Open Instagram', 'Abrir Instagram'];
+    const LOGIN = ['Log in', 'Iniciar sesión', 'Entrar'];
+    const touched = new Map(); // element -> its style attribute before
+    let open = null, login = null;
+
+    const BUTTON = 'button, [role="button"], a';
+    // The element holding the label, and the button around it.
+    function find(labels) {
+      const leaf = ctx.labelled(`main :is(${BUTTON}), main :is(${BUTTON}) *`, labels);
+      const el = leaf?.closest(BUTTON);
+      return el && !el.closest('form, nav') && !el.querySelector('input, textarea, select') ? { el, leaf } : null;
+    }
+    function set(el, props) {
+      if (!touched.has(el)) touched.set(el, el.getAttribute('style'));
+      for (const [name, value] of Object.entries(props)) el.style.setProperty(name, value, 'important');
+    }
+    function restore() {
+      for (const [el, style] of touched) {
+        // WebKit can report an emptied inline style as "" where there was no attribute.
+        if (style) el.setAttribute('style', style); else el.removeAttribute('style');
+      }
+      touched.clear();
+      open = login = null;
+    }
+    function dress(from, leaf, to) {
+      const box = from.getBoundingClientRect();
+      const skin = [from, ...from.querySelectorAll('*')].map((el) => getComputedStyle(el))
+        .find((s) => !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+      if (!skin || box.width < 1) return;
+      const type = getComputedStyle(leaf);
+      set(to, {
+        display: 'flex', 'align-items': 'center', 'justify-content': 'center', 'box-sizing': 'border-box',
+        width: `${box.width}px`, height: `${box.height}px`, padding: '0', margin: '0 auto', 'text-decoration': 'none',
+        'background-color': skin.backgroundColor, 'border-radius': skin.borderRadius, color: type.color,
+        'font-size': type.fontSize, 'font-weight': type.fontWeight, 'line-height': type.lineHeight,
+      });
+      for (const child of to.querySelectorAll('*')) set(child, { color: type.color });
+      // What is left of the line ("or sign up") goes under the button, centred.
+      const line = to.parentElement;
+      if (line && !line.contains(from) && !line.matches('main, body')) set(line, { 'justify-content': 'center', 'text-align': 'center' });
+    }
+    function poke() {
+      if (open?.isConnected && open.style.display === 'none' && login?.isConnected) return;
+      restore();
+      const from = find(OPEN);
+      if (!from) return;
+      const to = find(LOGIN)?.el;
+      if (to && !from.el.contains(to) && !to.contains(from.el)) { dress(from.el, from.leaf, to); login = to; }
+      set(from.el, { display: 'none' });
+      open = from.el;
+    }
+    poke();
+    return { poke, stop: restore, count: () => (open ? 1 : 0) };
+  },
 });

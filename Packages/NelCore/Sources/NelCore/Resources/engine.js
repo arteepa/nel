@@ -266,6 +266,8 @@ window.__nel = (() => {
         lift: () => dropCurtain(rule.filter),
         pinPager,
         quietVideos,
+        // The first small element under `match` whose whole text is one of `text`, as tier 3 reads it.
+        labelled: (match, text) => [...document.querySelectorAll(match)].find((el) => isMatch({ match, text }, el)) || null,
       });
       running.set(rule.id, { rule, handle });
     });

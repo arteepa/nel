@@ -24,6 +24,37 @@ import Testing
         try await page.expect(hidden: hidden, visible: all.filter { !hidden.contains($0) })
     }
 
+    @Test func signedOutFrontPageOffersLogIn() async throws {
+        let look = "(() => { const s = getComputedStyle(document.getElementById('login')), r = document.getElementById('login').getBoundingClientRect(); return [s.backgroundColor, s.borderRadius, getComputedStyle(document.querySelector('#login span')).color, Math.round(r.width)].join('|') })()"
+        let plain = try await Page("ig-landing", at: Self.home, script: false)
+        let before = try await plain.text(look)
+
+        let page = try await Page("ig-landing", at: Self.home)
+        #expect(await page.eventually { try await !page.isVisible("open") })
+        try await page.expect(hidden: ["open"], visible: ["login", "signup", "claim", "line"])
+        #expect(try await page.text(look) == "rgb(70, 90, 250)|12px|rgb(255, 255, 255)|300")
+        #expect(try await page.js("document.getElementById('login').getBoundingClientRect().height === document.getElementById('login').offsetHeight && getComputedStyle(document.getElementById('line')).textAlign === 'center'"))
+        #expect(page.messages.allSatisfy { if case .tripped = $0 { false } else { true } })
+
+        // Turning the filter off, or pausing, puts the page back as it was.
+        try await page.update([])
+        #expect(await page.eventually { try await page.isVisible("open") })
+        #expect(try await page.text(look) == before)
+        #expect(try await page.text("document.getElementById('login').getAttribute('style')") == "cursor: pointer")
+        try await page.update([.igNags])
+        #expect(await page.eventually { try await !page.isVisible("open") })
+        try await page.setPaused(true)
+        #expect(await page.eventually { try await page.isVisible("open") })
+        #expect(try await page.text(look) == before)
+        #expect(try await !page.js("document.getElementById('line').hasAttribute('style')"))
+    }
+
+    @Test func logInAloneIsLeftAsItIs() async throws {
+        let page = try await Page("ig-landing", at: Self.home, setup: "addEventListener('DOMContentLoaded', () => document.getElementById('open').remove())")
+        try await page.pause(0.8)
+        #expect(try await page.text("document.getElementById('login').getAttribute('style')") == "cursor: pointer")
+    }
+
     @Test func homeRulesStayOnHome() async throws {
         let page = try await Page("ig-home", at: Self.home + "friend/")
         try await page.expect(hidden: ["tab-reels", "banner"], visible: ["reel-unit", "accounts", "suggested-en"])

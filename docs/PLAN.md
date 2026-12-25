@@ -536,3 +536,13 @@ The user's decision: on both sites every video is silent until they turn the sou
 - A page that unmutes the same video more than five times in a second wins; the behaviour lets that video go.
 - Known cost: a site that remembers "sound on" may show its button as on while the video is muted, so the first tap on it mutes (nothing audible) and the second one gives sound.
 - Unverified on signed-in pages. Tested on the fixture `sound.html` only.
+
+## 19. Instagram's signed-out front page (2026-12-25)
+
+The user's decision. Signed out, Instagram's front page shows a large "Open Instagram" button, which tries to leave for the app (nel refuses that, so it does nothing), above a small "Log in". Rule `ig.nags.landing` (filter `ig.nags`, route class `home`, behaviour `landing` in `instagram.js`) hides the large button and gives its look to "Log in".
+
+- **This is the one exception to section 6, rule 2**: it writes inline styles instead of only hiding. It touches the "Open Instagram" button (`display: none`), "Log in" and its descendants (size, background, radius, text colour and weight, all copied from the hidden button's computed style) and the line around "Log in" (centring). Nothing else. No class name is read or written.
+- It acts only when it finds the "Open Instagram" label; "Log in" alone is left as it is, so a signed-in Home or any other page is not changed. Anything inside a `form` or `nav` is never a candidate, and sign-in pages (class `auth`) get no rule at all.
+- Turning the filter off, pausing, or leaving the route puts the original `style` attributes back.
+- Labels are read through `ctx.labelled`, the same exact-text test as tier 3, so site packs still contain no `textContent`.
+- Seen signed out on iOS in the simulator, English interface. The Spanish labels ("Abrir Instagram", "Iniciar sesión", "Entrar") are guesses. Fixture: `ig-landing.html`.
