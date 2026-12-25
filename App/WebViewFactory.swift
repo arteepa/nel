@@ -63,9 +63,14 @@ enum WebViewFactory {
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 
-    static func userScript(for config: BridgeConfig) -> WKUserScript? {
+    /// The version of the filters a page runs, or 0 on a page without them.
+    static let versionCall = "window.__nel&&__nel.version||0"
+
+    static func userScript(for config: BridgeConfig, filters: FilterSet) -> WKUserScript? {
         do {
-            let source = try ScriptBuilder.userScriptSource(config: config)
+            // Only nel's own script world sees the version.
+            let source = try ScriptBuilder.userScriptSource(config: config, filters: filters)
+                + "\nif (window.__nel) __nel.version = \(filters.version);"
             return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world)
         } catch {
             // The scripts ship inside the app, so this is a packaging mistake. Navigation rules still apply.
