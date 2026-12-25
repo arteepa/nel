@@ -18,8 +18,17 @@
       ],
     },
 
-    // Seen live.
-    { id: 'x.explore.tab', filter: 'x.explore', on: '*', css: ['a[href="/explore"]'] },
+    // Looked right to the user, signed in on the iPhone; not counted per selector. The Explore button and its search box stay; trends, news, posts and the section
+    // tabs go. Suggestions while typing are a listbox. `/search` is another route class, so results stay.
+    {
+      id: 'x.explore.cells', filter: 'x.explore', on: ['explore'], css: [
+        `main ${CELL}:not([role="listbox"] *):not(:has(input, [role="listbox"]))`,
+        'main article:not([role="listbox"] *)',
+        'main [data-testid="trend"]',
+        'main [role="tablist"]:has(a[href^="/explore"]):not(:has(input, a[href="/home"]))',
+        'main [role="progressbar"]:not([role="listbox"] *)',
+      ],
+    },
 
     // Seen live on a profile. `main:has(article)`: follower lists are UserCells too, but on pages without posts.
     {

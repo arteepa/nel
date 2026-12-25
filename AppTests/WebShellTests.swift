@@ -113,7 +113,7 @@ final class WebShellTests: XCTestCase {
     func testPushStateToBlockedRouteGoesHome() async throws {
         let session = try await open("https://x.com/someone")
         loads = []
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await wait { self.loads == [Site.x.homeURL] && session.webView?.url == Site.x.homeURL && session.progress == 1 }
         XCTAssertNotNil(session.toast)
         XCTAssertNil(session.failure)
@@ -133,7 +133,7 @@ final class WebShellTests: XCTestCase {
     func testBlockedTapWhileHomeStaysPutAndExplains() async throws {
         let session = try await open("https://x.com/home")
         loads = []
-        try await js("window.kept = 1; location.href = '/explore'; 0", session)
+        try await js("window.kept = 1; location.href = '/i/trends'; 0", session)
         try await wait { session.toast != nil }
         XCTAssertEqual(loads, [])
         let kept = try await js("window.kept", session)
@@ -141,7 +141,7 @@ final class WebShellTests: XCTestCase {
     }
 
     func testSiteThatKeepsReturningToBlockedRouteEndsInError() async throws {
-        let session = makeSession(.x) { _ in "<script>history.replaceState({}, '', '/explore')</script><main>x</main>" }
+        let session = makeSession(.x) { _ in "<script>history.replaceState({}, '', '/i/trends')</script><main>x</main>" }
         session.open(Site.x.homeURL)
         try await wait { session.failure == .redirectLoop }
         // The user's load, two limited redirects, one last try at home.
@@ -262,7 +262,7 @@ final class WebShellTests: XCTestCase {
         let session = try await open("https://x.com/someone")
         session.apply(enabled: [], debug: false)
         loads = []
-        try await js("history.pushState({}, '', '/explore'); 0", session)
+        try await js("history.pushState({}, '', '/i/trends'); 0", session)
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(loads, [])
         session.apply(enabled: [.xExplore], debug: false)

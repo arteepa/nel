@@ -721,13 +721,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blocks Explore and trends. To search, use Search X in the menu."
+            "value" : "Hides Explore’s trends, news and posts. Search still works."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquea Explorar y las tendencias. Para buscar, usa Buscar en X en el menú."
+            "value" : "Oculta las tendencias, noticias y publicaciones de Explorar. La búsqueda sigue funcionando."
           }
         }
       }
@@ -738,13 +738,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Block Explore"
+            "value" : "Empty Explore"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloquear Explorar"
+            "value" : "Vaciar Explorar"
           }
         }
       }

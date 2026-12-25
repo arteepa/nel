@@ -63,7 +63,9 @@ enum RouteTables {
         RouteRule(pattern: #"^/(i/flow|login|logout|signup|account|i/oauth2|oauth|sessions|session)(/|$)"#, cls: .auth),
         RouteRule(pattern: #"^/settings(/|$)"#, cls: .settings),
         RouteRule(pattern: #"^/home/?$"#, cls: .home),
-        RouteRule(pattern: #"^/(explore|i/trends)(/|$)"#, cls: .explore, blockedBy: .xExplore, redirect: "/home"),
+        // Explore holds the search box, so it opens and `x.explore` empties it.
+        RouteRule(pattern: #"^/explore(/|$)"#, cls: .explore),
+        RouteRule(pattern: #"^/i/trends(/|$)"#, cls: .explore, blockedBy: .xExplore, redirect: "/home"),
         RouteRule(pattern: #"^/search(/|$)"#, cls: .search),
         RouteRule(pattern: #"^/(messages|i/chat)(/|$)"#, cls: .dm),
         RouteRule(pattern: #"^/notifications(/|$)"#, cls: .notifications),
