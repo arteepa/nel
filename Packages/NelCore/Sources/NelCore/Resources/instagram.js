@@ -1,5 +1,9 @@
 // Instagram rules. No generated class names: hrefs, roles and tags only.
 // UNVERIFIED unless stated: selectors for signed-in pages are guesses until counted in Diagnostics.
+// Whether this document has already opened "Log in" from the signed-out front page. Once only, so
+// Back from the sign-in page does not bounce.
+let openedLogIn = false;
+
 __nel.register('instagram', [
   // Seen once on a signed-in profile page (Android user agent); not checked on iOS.
   { id: 'ig.reels.tab', filter: 'ig.reels', on: '*', css: ['a[href="/reels/"]'] },
@@ -121,6 +125,8 @@ __nel.register('instagram', [
       if (to && !from.el.contains(to) && !to.contains(from.el)) { dress(from.el, from.leaf, to); login = to; }
       set(from.el, { display: 'none' });
       open = from.el;
+      // The front page is only a step before signing in: take it for the person, once (section 19).
+      if (login && !openedLogIn) { openedLogIn = true; login.click(); }
     }
     poke();
     return { poke, stop: restore, count: () => (open ? 1 : 0) };

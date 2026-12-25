@@ -29,8 +29,10 @@ import Testing
         let plain = try await Page("ig-landing", at: Self.home, script: false)
         let before = try await plain.text(look)
 
-        let page = try await Page("ig-landing", at: Self.home)
+        let counter = "window.clicks = 0; addEventListener('click', (e) => { if (e.target.closest('#login')) window.clicks++ }, true)"
+        let page = try await Page("ig-landing", at: Self.home, setup: counter)
         #expect(await page.eventually { try await !page.isVisible("open") })
+        #expect(try await page.number("window.clicks") == 1, "it opens Log in by itself")
         try await page.expect(hidden: ["open"], visible: ["login", "signup", "claim", "line"])
         #expect(try await page.text(look) == "rgb(70, 90, 250)|12px|rgb(255, 255, 255)|300")
         #expect(try await page.js("document.getElementById('login').getBoundingClientRect().height === document.getElementById('login').offsetHeight && getComputedStyle(document.getElementById('line')).textAlign === 'center'"))
@@ -43,6 +45,7 @@ import Testing
         #expect(try await page.text("document.getElementById('login').getAttribute('style')") == "cursor: pointer")
         try await page.update([.igNags])
         #expect(await page.eventually { try await !page.isVisible("open") })
+        #expect(try await page.number("window.clicks") == 1, "once per document, so Back does not bounce")
         try await page.setPaused(true)
         #expect(await page.eventually { try await page.isVisible("open") })
         #expect(try await page.text(look) == before)
