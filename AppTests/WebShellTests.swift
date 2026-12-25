@@ -1,7 +1,7 @@
-import SieveCore
+import NelCore
 import WebKit
 import XCTest
-@testable import Sieve
+@testable import Nel
 
 /// Real web views with the app's own configuration. Every main-frame load is served from a local
 /// string, so nothing here reaches the network or depends on the sites' filter rules.
@@ -31,6 +31,26 @@ final class WebShellTests: XCTestCase {
     }
 
     // MARK: - Configuration
+
+    /// The window is always dark, but a page must see the iPhone's own light or dark setting.
+    func testSiteFollowsTheSystemStyleInsideADarkWindow() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let view = SystemStyleView()
+        let page = WKWebView()
+        view.addSubview(page)
+        window.addSubview(view)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            scene.traitOverrides.userInterfaceStyle = style
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(window.traitCollection.userInterfaceStyle, .dark)
+            let seesDark = try await page.evaluateJavaScript("matchMedia('(prefers-color-scheme: dark)').matches") as? Bool
+            XCTAssertEqual(seesDark, style == .dark)
+        }
+        scene.traitOverrides.remove(UITraitUserInterfaceStyle.self)
+    }
 
     func testOnlyXIdentifiesAsSafari() async throws {
         let session = try await open("https://x.com/someone")
@@ -84,9 +104,9 @@ final class WebShellTests: XCTestCase {
 
     func testScriptRunsAndPageSeesNoHandler() async throws {
         let session = try await open("https://x.com/someone")
-        let engine = try await js("typeof window.__sieve", session, WebViewFactory.world)
+        let engine = try await js("typeof window.__nel", session, WebViewFactory.world)
         XCTAssertEqual(engine as? String, "object")
-        let leaked = try await js("typeof window.__sieve + typeof (window.webkit||{}).messageHandlers?.sieve", session)
+        let leaked = try await js("typeof window.__nel + typeof (window.webkit||{}).messageHandlers?.nel", session)
         XCTAssertEqual(leaked as? String, "undefinedundefined")
     }
 
@@ -204,7 +224,7 @@ final class WebShellTests: XCTestCase {
     func testMessagesFromFramesAndOtherHostsAreIgnored() async throws {
         let session = makeSession(.instagram) { _ in "<iframe srcdoc='<p>x</p>'></iframe>" }
         let webView = session.makeWebViewIfNeeded()
-        let source = "if (window !== top) webkit.messageHandlers.sieve.postMessage({v:1,type:'stats',counts:{frame:1}});"
+        let source = "if (window !== top) webkit.messageHandlers.nel.postMessage({v:1,type:'stats',counts:{frame:1}});"
         webView.configuration.userContentController.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: WebViewFactory.world))
         session.open(URL(string: "https://www.instagram.com/someone/")!)
@@ -227,7 +247,7 @@ final class WebShellTests: XCTestCase {
     // MARK: - Settings and data
 
     func testSettingsPersistAndReachTheOpenPage() async throws {
-        let suite = "SieveTests.\(UUID().uuidString)"
+        let suite = "NelTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let model = AppModel(defaults: defaults)
@@ -327,7 +347,7 @@ final class WebShellTests: XCTestCase {
     }
 
     private func post(_ message: String, _ session: SiteSession) async throws {
-        try await js("webkit.messageHandlers.sieve.postMessage(\(message)); 0", session, WebViewFactory.world)
+        try await js("webkit.messageHandlers.nel.postMessage(\(message)); 0", session, WebViewFactory.world)
     }
 
     private func strings(_ table: String, _ language: String) throws -> [String: String] {

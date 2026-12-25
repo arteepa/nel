@@ -1,5 +1,5 @@
 import Foundation
-@testable import SieveCore
+@testable import NelCore
 
 /// What a full, untapped navigation to `path` does with every filter on, and what it classifies as.
 struct RouteCase {

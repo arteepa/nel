@@ -1,6 +1,6 @@
 # nel - implementation plan and field notes
 
-Written while the app was called Sieve; the code still uses that name. Later sections override earlier ones.
+Later sections override earlier ones.
 
 A personal-use iPhone app that shows Instagram and X mobile web in a `WKWebView` and removes the endless-feed surfaces with our own CSS/JS and navigation rules. Original code, name and design. No backend, no analytics, no third-party dependencies.
 
@@ -18,12 +18,12 @@ SIM=<simulator UDID>   # xcrun simctl list devices
 
 | Topic | Decision |
 |---|---|
-| Name / bundle id | `Sieve`, `local.sieve.app` (placeholder, no relation to any existing product) |
+| Name / bundle id | `Nel`, `local.nel.app` (placeholder, no relation to any existing product) |
 | Minimum iOS | 18.0 (needs `WKWebsiteDataStore(forIdentifier:)` iOS 17 [V: SDK header], `@Observable`, CSS `:has()`); built with Xcode 27.2 |
 | Language | Swift, language mode 5 (avoids Swift 6 strict-concurrency friction with WebKit delegates); SwiftUI + `UIViewRepresentable` around `WKWebView` (not the newer SwiftUI `WebView`, which lacks the UI-delegate hooks we need) |
-| Project | `xcodegen` is installed at `/opt/homebrew/bin/xcodegen` [V]. `project.yml` is the source of truth; `Sieve.xcodeproj` is generated, never hand-edited. Fallback if xcodegen ever fails: hand-written project with file-system-synchronized groups |
-| Structure | Local Swift package `SieveCore` (pure logic + JS resources, testable with `swift test` on macOS in seconds) + thin app target |
-| Filtering | One user script per site, injected at document start, main frame only, in an isolated `WKContentWorld` named `sieve`. It injects one `<style>` and drives it with attributes on `<html>`. Swift owns navigation rules. No page-world code, no `WKContentRuleList` in v1 |
+| Project | `xcodegen` is installed at `/opt/homebrew/bin/xcodegen` [V]. `project.yml` is the source of truth; `Nel.xcodeproj` is generated, never hand-edited. Fallback if xcodegen ever fails: hand-written project with file-system-synchronized groups |
+| Structure | Local Swift package `NelCore` (pure logic + JS resources, testable with `swift test` on macOS in seconds) + thin app target |
+| Filtering | One user script per site, injected at document start, main frame only, in an isolated `WKContentWorld` named `nel`. It injects one `<style>` and drives it with attributes on `<html>`. Swift owns navigation rules. No page-world code, no `WKContentRuleList` in v1 |
 | Route rules | Defined once in Swift (`NavigationPolicy.routeTable`) as regexes that are valid in both `NSRegularExpression` and JS `RegExp`; serialised into the script config so JS and Swift cannot drift |
 | Third-party sign-in | v1 supports each site's own login form only. "Continue with Google/Apple" is not loaded in the web view (Google forbids embedded web views; we do not work around that); the app shows a short notice instead. Facebook login for Instagram is allowed in-view [U] |
 
@@ -45,29 +45,29 @@ Owners: **C** = Core, **F** = Filters, **A** = App shell. Nobody edits a file th
 
 ```
 project.yml                                   C in phase 1, then A
-.gitignore                                    C   (Sieve.xcodeproj, .build, DerivedData)
-Packages/SieveCore/
+.gitignore                                    C   (Nel.xcodeproj, .build, DerivedData)
+Packages/NelCore/
   Package.swift                               C   (platforms iOS 18, macOS 15; resources; swiftLanguageModes [.v5])
-  Sources/SieveCore/
+  Sources/NelCore/
     Site.swift  Filters.swift  SettingsStore.swift             C
     NavigationPolicy.swift  RouteTables.swift                   C
     Bridge.swift  ScriptBuilder.swift                           C
     Resources/engine.js  instagram.js  x.js                     C writes stubs in phase 1, then F
-  Tests/SieveCoreTests/*.swift                C
+  Tests/NelCoreTests/*.swift                C
   Tests/FilterTests/                          F
     Harness.swift  EngineSafetyTests.swift  InstagramFilterTests.swift  XFilterTests.swift
     Fixtures/ig-*.html  x-*.html
-App/                                          C writes a 10-line SieveApp.swift stub in phase 1, then A owns the folder
-  SieveApp.swift  RootView.swift  TopBar.swift
+App/                                          C writes a 10-line NelApp.swift stub in phase 1, then A owns the folder
+  NelApp.swift  RootView.swift  TopBar.swift
   SiteSession.swift  WebViewFactory.swift  SiteCoordinator.swift  WebViewContainer.swift
   SettingsView.swift  DiagnosticsView.swift  DataManager.swift  Toast.swift
   Localizable.xcstrings (en, es)  Assets.xcassets
 AppTests/WebShellTests.swift                  A   (hosted by the app, runs on the simulator)
 ```
 
-`project.yml`: app target `Sieve` (sources `App/`, package dependency `SieveCore`, deployment target 18.0, iPhone only, generated Info.plist with the keys in section 7), unit-test bundle `SieveAppTests` (sources `AppTests/`, host app `Sieve`), scheme `Sieve` that builds the app and runs `SieveAppTests`.
+`project.yml`: app target `Nel` (sources `App/`, package dependency `NelCore`, deployment target 18.0, iPhone only, generated Info.plist with the keys in section 7), unit-test bundle `NelAppTests` (sources `AppTests/`, host app `Nel`), scheme `Nel` that builds the app and runs `NelAppTests`.
 
-## 4. Swift contract (`SieveCore`, all `public`)
+## 4. Swift contract (`NelCore`, all `public`)
 
 ```swift
 enum Site: String, CaseIterable, Codable, Sendable, Identifiable {
@@ -138,10 +138,10 @@ enum BridgeMessage: Equatable {
     init?(body: Any)           // nil for anything malformed, any unknown key, or any string longer than 256 characters
 }
 enum ScriptBuilder {
-    static let worldName = "sieve", handlerName = "sieve"
-    static func userScriptSource(config: BridgeConfig) throws -> String   // engine.js + <site>.js + "__sieve.boot(<json>);"
-    static func updateCall(config: BridgeConfig) -> String                // "window.__sieve&&__sieve.update(<json>);"
-    static func pauseCall(_ paused: Bool) -> String                       // "window.__sieve&&__sieve.setPaused(true|false);"
+    static let worldName = "nel", handlerName = "nel"
+    static func userScriptSource(config: BridgeConfig) throws -> String   // engine.js + <site>.js + "__nel.boot(<json>);"
+    static func updateCall(config: BridgeConfig) -> String                // "window.__nel&&__nel.update(<json>);"
+    static func pauseCall(_ paused: Bool) -> String                       // "window.__nel&&__nel.setPaused(true|false);"
 }
 ```
 
@@ -187,13 +187,13 @@ Because X's Explore tab is the only search entry and is blocked, the app's own m
 
 ## 5. JS engine and message contract
 
-Isolated-world global `window.__sieve` (file `engine.js`, no dependencies, ES2020):
+Isolated-world global `window.__nel` (file `engine.js`, no dependencies, ES2020):
 
 ```js
-__sieve.register(site, rules, behaviors)   // called by instagram.js / x.js
-__sieve.boot(config)                       // once, at document start
-__sieve.update(config)                     // live toggle change, no reload
-__sieve.setPaused(bool)                    // escape hatch for the current page
+__nel.register(site, rules, behaviors)   // called by instagram.js / x.js
+__nel.boot(config)                       // once, at document start
+__nel.update(config)                     // live toggle change, no reload
+__nel.setPaused(bool)                    // escape hatch for the current page
 ```
 
 Rule shapes (each has a unique `id`, a `filter`, and `on`: an array of route classes or `'*'`):
@@ -205,17 +205,17 @@ Rule shapes (each has a unique `id`, a `filter`, and `on`: an array of route cla
 { id, filter, on, behavior: 'name' }                                         // named function from the site pack
 ```
 
-State lives on `<html>`: `data-sieve-f` (space-separated enabled filter ids), `data-sieve-r` (route class, or `blocked`), `data-sieve-paused`. Tier 1 compiles to one CSS rule per selector, inserted individually with `insertRule` inside `try/catch` (one bad selector drops only itself):
+State lives on `<html>`: `data-nel-f` (space-separated enabled filter ids), `data-nel-r` (route class, or `blocked`), `data-nel-paused`. Tier 1 compiles to one CSS rule per selector, inserted individually with `insertRule` inside `try/catch` (one bad selector drops only itself):
 
 ```css
-html[data-sieve-f~="ig.reels"][data-sieve-r="home"]:not([data-sieve-paused]) a[href="/reels/"] { display: none !important }
+html[data-nel-f~="ig.reels"][data-nel-r="home"]:not([data-nel-paused]) a[href="/reels/"] { display: none !important }
 ```
 
-Tiers 2 and 3 set `data-sieve-hide="<filter>"` on the chosen ancestor; one static rule hides `[data-sieve-hide~=F]` while `F` is enabled. Toggling a filter is therefore only an attribute change.
+Tiers 2 and 3 set `data-nel-hide="<filter>"` on the chosen ancestor; one static rule hides `[data-nel-hide~=F]` while `F` is enabled. Toggling a filter is therefore only an attribute change.
 
-Route handling in JS: on boot and whenever `location.pathname + location.search` changes (checked inside the `MutationObserver` callback, on `popstate`, `hashchange`, `pageshow`, and a 400 ms timer as a fallback), classify with `config.routes`, set `data-sieve-r`, post `route`. If the route is blocked, set `data-sieve-r="blocked"` (CSS: `body { visibility: hidden }`), and if Swift has not navigated within 1500 ms, call `location.replace(config.home)` so the curtain can never stick.
+Route handling in JS: on boot and whenever `location.pathname + location.search` changes (checked inside the `MutationObserver` callback, on `popstate`, `hashchange`, `pageshow`, and a 400 ms timer as a fallback), classify with `config.routes`, set `data-nel-r`, post `route`. If the route is blocked, set `data-nel-r="blocked"` (CSS: `body { visibility: hidden }`), and if Swift has not navigated within 1500 ms, call `location.replace(config.home)` so the curtain can never stick.
 
-JS -> Swift, via `webkit.messageHandlers.sieve.postMessage(obj)`. Only these shapes, only pathnames (never query strings, text, attribute values or element content):
+JS -> Swift, via `webkit.messageHandlers.nel.postMessage(obj)`. Only these shapes, only pathnames (never query strings, text, attribute values or element content):
 
 ```js
 { v:1, type:'ready',    path }
@@ -225,7 +225,7 @@ JS -> Swift, via `webkit.messageHandlers.sieve.postMessage(obj)`. Only these sha
 { v:1, type:'stats',    counts: { ruleId: n } } // only when config.debug; counts of matched elements, nothing else
 ```
 
-Swift accepts a message only if `message.frameInfo.isMainFrame` and the frame's host is in `site.appHosts`. Swift -> JS: only the three `ScriptBuilder` call strings, evaluated in the `sieve` world. The app never evaluates JS that returns page data, never touches `httpCookieStore`, and logs nothing in release builds (DEBUG logs use paths only).
+Swift accepts a message only if `message.frameInfo.isMainFrame` and the frame's host is in `site.appHosts`. Swift -> JS: only the three `ScriptBuilder` call strings, evaluated in the `nel` world. The app never evaluates JS that returns page data, never touches `httpCookieStore`, and logs nothing in release builds (DEBUG logs use paths only).
 
 ### Site rules to implement (file `instagram.js`, `x.js`)
 
@@ -263,7 +263,7 @@ Localisation: tiers 1 and 2 use only hrefs, roles and data attributes, so they a
 2. **Only `display:none` on specific matches.** No rule may name `html`, `body`, `main`, `[role="main"]`, `nav`, `form`, `input`, `textarea` or `[contenteditable]` as the hidden element; `register` rejects such rules.
 3. **Ancestor guard (tiers 2, 3).** Refuse to hide an element that is or contains `main`, `[role="main"]`, `nav`, a form control, the focused element, or more than 3 `article` elements. Refusal posts `tripped/guard` and disables that rule for the page.
 4. **Per-rule isolation.** Every rule runs in `try/catch`; a rule that throws twice is disabled for the page (`tripped/ruleError`).
-5. **Watchdog.** 4 s after each route settles on a non-blocked route: if `main, [role="main"]` (or `body` if neither exists) has a rendered height under 50 px while the document is complete, set `data-sieve-paused` (all rules stop at once) and post `tripped/emptyMain`. Geometry only; no text is read.
+5. **Watchdog.** 4 s after each route settles on a non-blocked route: if `main, [role="main"]` (or `body` if neither exists) has a rendered height under 50 px while the document is complete, set `data-nel-paused` (all rules stop at once) and post `tripped/emptyMain`. Geometry only; no text is read.
 6. **Timeouts on every curtain**: blocked-route curtain 1.5 s, For You curtain 3 s.
 7. **User escape hatch.** The app menu has "Pause filters on this page" (`setPaused(true)` until the next full load), and a `tripped` message shows a small banner saying filters are paused with a "Resume" button. Settings toggles let any single filter be turned off for good.
 8. **Flashing.** The style element and `<html>` attributes exist before the first paint (document start, verified to precede `<body>`). Tier 2/3 work is done synchronously inside the `MutationObserver` callback, scanning only added subtrees, so nodes are hidden before the frame they would appear in; no `requestAnimationFrame` or debounce on the hide path. Blocked full navigations are cancelled before any load.
@@ -294,9 +294,9 @@ Localisation: tiers 1 and 2 use only hrefs, roles and data attributes, so they a
 
 | Suite | Runs on | Covers | Command (owner) |
 |---|---|---|---|
-| `SieveCoreTests` | macOS, `swift test`, seconds | route tables for both sites as data-driven cases (allow / block / rewrite / external / auth / switch site / custom scheme / loop guard / pin); settings persistence in a throwaway `UserDefaults` suite; `BridgeMessage` rejects malformed, unknown-key and oversized bodies; `BridgeConfig` JSON keys; `ScriptBuilder` output passes `JSCheckScriptSyntax` | `cd "$ROOT/Packages/SieveCore" && swift test --scratch-path $S/spm-core --filter SieveCoreTests` (C) |
+| `NelCoreTests` | macOS, `swift test`, seconds | route tables for both sites as data-driven cases (allow / block / rewrite / external / auth / switch site / custom scheme / loop guard / pin); settings persistence in a throwaway `UserDefaults` suite; `BridgeMessage` rejects malformed, unknown-key and oversized bodies; `BridgeConfig` JSON keys; `ScriptBuilder` output passes `JSCheckScriptSyntax` | `cd "$ROOT/Packages/NelCore" && swift test --scratch-path $S/spm-core --filter NelCoreTests` (C) |
 | `FilterTests` | macOS WKWebView, `swift test` | fixtures loaded with `loadHTMLString(baseURL: site URL)` and the real `ScriptBuilder` script; asserts computed `display` and received messages | `swift test --scratch-path $S/spm-filters --filter FilterTests` (F); splittable with `--filter InstagramFilterTests`, `XFilterTests`, `EngineSafetyTests`, each with its own `--scratch-path` if run at once |
-| `SieveAppTests` | iOS simulator, hosted by the app | the real `WebViewFactory` configuration: UA ends in `Safari/604.1`; a fixture is filtered on iOS WebKit; a fixture `pushState` to a blocked route is redirected; custom-scheme and app-store navigations are cancelled; `DataManager` clears a value the fixture stored in `localStorage` | `cd "$ROOT" && xcodegen generate && xcodebuild test -project Sieve.xcodeproj -scheme Sieve -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath $S/dd-app -only-testing:SieveAppTests CODE_SIGNING_ALLOWED=NO` (A) |
+| `NelAppTests` | iOS simulator, hosted by the app | the real `WebViewFactory` configuration: UA ends in `Safari/604.1`; a fixture is filtered on iOS WebKit; a fixture `pushState` to a blocked route is redirected; custom-scheme and app-store navigations are cancelled; `DataManager` clears a value the fixture stored in `localStorage` | `cd "$ROOT" && xcodegen generate && xcodebuild test -project Nel.xcodeproj -scheme Nel -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath $S/dd-app -only-testing:NelAppTests CODE_SIGNING_ALLOWED=NO` (A) |
 
 Fixtures are hand-written minimal HTML that mimics structure only (hrefs, roles, data attributes, a few en/es labels); they contain no copied site code. Required fixtures: `ig-home` (nav bar, followed post, reel unit, suggested-accounts unit, suggested post in en and es), `ig-explore` (search input + tiles), `ig-dm` (thread list containing a `/reel/` link and a text input, must stay untouched), `ig-login` (form, with a deliberately matching `a[href="/reels/"]` that must stay visible), `ig-reel` (two stacked reels), `x-home-new` and `x-home-legacy` (tabs, cells, promoted cell, who-to-follow module), `x-status`, `x-login`, and `strict-csp` (CSP `style-src 'self'`).
 
@@ -308,15 +308,15 @@ Only the user can verify, after logging in themselves: every [U] selector above 
 
 Two phases, three implementers. Core must finish first because the other two compile against it; after that Filters and App shell share no files.
 
-**Phase 1 - Core (alone).** Writes everything marked C: package, all `SieveCore` Swift types exactly as in section 4, route tables, `SieveCoreTests`, `project.yml`, `.gitignore`, a stub `App/SieveApp.swift` that shows a `Text`, and stub resources: `engine.js` defining `__sieve` with no-op `register/update/setPaused` and a `boot` that posts `ready`; empty `instagram.js` / `x.js` that call `register` with no rules.
-Acceptance: the `SieveCoreTests` command passes; at least 40 route cases per site including every row of section 4's tables; and this builds:
-`cd "$ROOT" && xcodegen generate && xcodebuild build -project Sieve.xcodeproj -scheme Sieve -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath $S/dd-core CODE_SIGNING_ALLOWED=NO`
+**Phase 1 - Core (alone).** Writes everything marked C: package, all `NelCore` Swift types exactly as in section 4, route tables, `NelCoreTests`, `project.yml`, `.gitignore`, a stub `App/NelApp.swift` that shows a `Text`, and stub resources: `engine.js` defining `__nel` with no-op `register/update/setPaused` and a `boot` that posts `ready`; empty `instagram.js` / `x.js` that call `register` with no rules.
+Acceptance: the `NelCoreTests` command passes; at least 40 route cases per site including every row of section 4's tables; and this builds:
+`cd "$ROOT" && xcodegen generate && xcodebuild build -project Nel.xcodeproj -scheme Nel -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath $S/dd-core CODE_SIGNING_ALLOWED=NO`
 
 **Phase 2a - Filters.** Owns `Resources/*.js` and `Tests/FilterTests/**`. Implements section 5 and 6 and the fixtures. Does not touch Swift sources outside `Tests/FilterTests`, nor `project.yml`, nor `App/`. If the Swift contract seems wrong, report it instead of editing it.
 Acceptance: the `FilterTests` command passes in under a minute; all `EngineSafetyTests` items in section 8 exist and pass; every rule in section 5 has at least one fixture that hides and one that must not; no rule uses a generated class name; `engine.js` contains no `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `document.cookie`, `localStorage`, `innerText`/`textContent` reads outside tier-3 comparison, and posts only the five message shapes.
 
 **Phase 2b - App shell.** Owns `App/**`, `AppTests/**`, and `project.yml` from now on. Implements section 7. Works against the stub JS (it only needs `ready`/`route` messages, which the test fixtures can post themselves through the handler). Does not touch `Packages/`.
-Acceptance: the `SieveAppTests` command passes in about a minute after the first build; the app launches in the simulator and shows `https://www.instagram.com/` and `https://x.com/home` signed out (login pages) with no crash; toggles persist across relaunch; "Sign out and clear data" works; UI strings exist in en and es; no code reads cookies or page content; no `print`/`os_log` outside `#if DEBUG`.
+Acceptance: the `NelAppTests` command passes in about a minute after the first build; the app launches in the simulator and shows `https://www.instagram.com/` and `https://x.com/home` signed out (login pages) with no crash; toggles persist across relaunch; "Sign out and clear data" works; UI strings exist in en and es; no code reads cookies or page content; no `print`/`os_log` outside `#if DEBUG`.
 
 **Integration (coordinator, after both).** Run all three test commands, then launch the app on the simulator and check signed-out behaviour by hand: `https://www.instagram.com/reels/` and `https://x.com/explore` typed through a debug "open URL" action redirect to home; login pages render unfiltered. Then hand to the user for the logged-in checks in section 8.
 
@@ -354,14 +354,14 @@ Phase 1 is implemented as in section 4 except for these fixes:
 1. **`RouteRule` has three more optional fields**: `rewrittenBy`, `unlessQuery`, `pinnedBy`. With only `blockedBy`, JS would have treated the `/reels/<id>/` rewrite as a blocked route. JS needs only `pattern`, `cls` and `blockedBy`. Patterns are matched against `location.pathname` alone, never the query.
 2. **Loop guard changed.** Returning `.allow` when the target equals `currentURL` would load `/explore` when tapped from `/home`. Now a blocked route whose target is the current page returns `.cancel`, and a rewrite always redirects (otherwise Home, pressed on `/?variant=following`, would load the unfiltered feed). `RedirectLimiter` breaks real loops.
 3. **New windows**: own-host and `authHosts` URLs return `.reloadInPlace`, since `.allow` loads nothing when `createWebViewWith` returns nil. `about:`, `blob:` and `data:` return `.allow` in place and `.cancel` for a new window.
-4. **Foreign hosts**: `classify`, `isBlocked` and `pinKey` ignore URLs outside `appHosts`. The user script also does nothing there, so `window.__sieve` is undefined on a Facebook login page. `userScriptSource` wraps engine, site pack and boot in one function, so `engine.js` must assign `window.__sieve` explicitly.
+4. **Foreign hosts**: `classify`, `isBlocked` and `pinKey` ignore URLs outside `appHosts`. The user script also does nothing there, so `window.__nel` is undefined on a Facebook login page. `userScriptSource` wraps engine, site pack and boot in one function, so `engine.js` must assign `window.__nel` explicitly.
 5. **Patterns tightened** to end in `(/|$)` where a prefix would match a username (`/searchlight`, `/popularguy`) or miss a missing trailing slash (`/direct`, `/reels/audio`). `/` on X is `other`, not `profile`.
 6. **`BridgeMessage`** also rejects paths containing `?` or `#`, unknown `reason` values and negative or fractional counts. `rule` may be null or absent.
 7. **`Package.swift` already declares the `FilterTests` target** with `.copy("Fixtures")`. `Tests/FilterTests/Harness.swift` and `Fixtures/placeholder.txt` are placeholders for Filters to replace.
 
 ## 14. First signed-in check (2026-12-23, iOS simulator)
 
-- **X refuses the default web view after the sign-in attempt.** `/`, `/X`, `/notifications` and `/home` were each redirected to an `x-safari-https:` address (read on `/home`: `x-safari-https://redirect.x.com/home`). Without cookies the same pages load. Sieve now shows an explanation and an "Open in Safari" button. The user then approved identifying as Safari **on X only** (`applicationNameForUserAgent`, overriding section 12 for X). Result: no Safari redirect, but a Cloudflare "Verify you are human" check. Only the user completes it; the app does nothing to avoid it.
+- **X refuses the default web view after the sign-in attempt.** `/`, `/X`, `/notifications` and `/home` were each redirected to an `x-safari-https:` address (read on `/home`: `x-safari-https://redirect.x.com/home`). Without cookies the same pages load. nel now shows an explanation and an "Open in Safari" button. The user then approved identifying as Safari **on X only** (`applicationNameForUserAgent`, overriding section 12 for X). Result: no Safari redirect, but a Cloudflare "Verify you are human" check. Only the user completes it; the app does nothing to avoid it.
 - **X system pages**: unknown `/i/...` paths are now `other` (no filters) instead of `profile`. Bookmarks, lists, communities and `/i/user` stay `profile`.
 - **Instagram, seen working**: Following feed, Reels tab hidden, `/reels/` blocked, Explore tiles hidden, a Reel opened from a profile shows as a single post.
 - **Instagram, fixed**: `ig.nags.bar` (the "Use the app" bar is a button, not a link); Explore's leftover spinner.
@@ -401,10 +401,126 @@ Seen once, not reproduced: X's profile header sat partway down the page after sc
 
 ## 16. First run on the iPhone (2026-12-24)
 
-- **X sent the app to Safari when signed out.** Its page code runs an in-app browser check for signed-out visitors that goes beyond the user agent, and skips it on its sign-in paths. Sieve does not try to pass the check: the first time X asks for Safari, it opens `/i/flow/login`; if X asks again, the "won't open" screen appears.
+- **X sent the app to Safari when signed out.** Its page code runs an in-app browser check for signed-out visitors that goes beyond the user agent, and skips it on its sign-in paths. nel does not try to pass the check: the first time X asks for Safari, it opens `/i/flow/login`; if X asks again, the "won't open" screen appears.
 - **Keyboard**: the floating field bar covered Instagram's message field, so the web view no longer shows it. Dragging down onto the keyboard closes it instead (`SiteWebView`).
 - **Chat header**: the page now shrinks when the keyboard opens (no `.ignoresSafeArea(.keyboard)`). At full height WebKit scrolled the whole page up and Instagram's chat header left the screen.
 - Installed with a free personal team (set in `Config/Local.xcconfig`); the profile lasts 7 days.
 - **Instagram opens on its normal Home**: `ig.followingFeed` is now off by default (the user's decision), because `/?variant=following` has no stories. The toggle stays in Settings.
 - **Instagram ads**: there was no such filter. `ig.ads` hides a post in Home whose label is exactly "Ad" (or the other listed words). Checked signed in, in the simulator, English interface: 3 ads hidden in a short scroll, stories visible. Spanish labels are guesses; ads inside stories are not covered.
-- **Name and colour (the user's decision)**: the app is shown as "nel", with a burnt orange accent (#B8400A, #FFA063 in dark mode). Code, scheme and bundle ID keep the name Sieve: changing the ID would make iOS treat it as another app and lose the logins.
+- **Name and look (the user's decision)**: the app, its code, scheme and package are called nel. The icon is "nel" in Unbounded ExtraBold, orange (#FFA063) on near black (#141416). The interface is always dark with the same orange as accent; the sites still follow the iPhone's light or dark setting. The default bundle ID is `local.nel.app`. A phone that already has the app must keep the ID it was installed with (set it in `Config/Local.xcconfig`): iOS treats a new ID as another app and the logins are lost.
+
+## 17. Over-the-air filter updates (design, 2026-12-25; not built yet)
+
+Both sites change their markup without notice, and reinstalling is costly (a free Apple account expires every 7 days). The app will download its filters as a signed data file, check it against fixed limits, and use it from the next page load. Nothing in this section exists in the code yet.
+
+### What is updated
+
+Data only, never downloaded JavaScript. The script runs inside signed-in pages: downloaded code could read messages or act for the user, while a data file can only hide things. Apple's rules are not the constraint (App Review 2.5.2 forbids downloaded code that changes features; selectors in JSON are not code).
+
+| Piece | Today | Over the air |
+|---|---|---|
+| 16 of the 19 rules (`css`, `match`, `up`, `unless`, `maxArticles`, `curtain`) | `instagram.js`, `x.js` | Data |
+| Label texts of the 4 text rules | same | Data |
+| Route rules: class, block, rewrite, pin | `RouteTables.swift` | Data, above a fixed floor in the app |
+| Filter catalog and its English and Spanish texts | `Filters.swift`, `Localizable.xcstrings` | Data |
+| `pinPager` (one reel or video at a time) | `engine.js` | Code in the app; the file turns it on by name |
+| `preferFollowing` on X | `x.js` | Code in the app, moved into the engine. It clicks, and a click described by a remote file could like or follow |
+| Guards, watchdog, hosts, navigation policy, user agent | engine and Swift | Never from the file |
+
+Not fixable this way: anything that needs new behaviour (ads inside stories, a new site). Those need a new build.
+
+### File format
+
+Source of truth: `filters/instagram.json` and `filters/x.json` at the repository root. The same files are bundled in the app as the fallback and are what the tests load. Published as one file for both sites, so the request does not show which site a person uses.
+
+```json
+{
+  "format": 1,
+  "version": 2026122501,
+  "sites": {
+    "instagram": {
+      "filters": [
+        { "id": "ig.ads", "default": true,
+          "title":  { "en": "Hide ads", "es": "Ocultar anuncios" },
+          "detail": { "en": "Sponsored posts in Home", "es": "Publicaciones patrocinadas en Inicio" } }
+      ],
+      "routes": [
+        { "pattern": "^/reels/?$", "cls": "reelsFeed", "blockedBy": "ig.reels", "redirect": "/" }
+      ],
+      "rules": [
+        { "id": "ig.ads.label", "filter": "ig.ads", "on": ["home"],
+          "match": "article :is(span, div, a)", "up": "article",
+          "text": ["Ad", "Sponsored", "Anuncio", "Publicidad", "Patrocinado"] },
+        { "id": "ig.reels.pin", "filter": "ig.reels", "on": ["reel"], "behavior": "pinPager" }
+      ]
+    }
+  }
+}
+```
+
+- `version` only goes up. The app refuses a file whose version is not higher than the one it uses. A remote rollback is a higher version with the old content.
+- The format number is in the published path (`/filters/v1/`). An incompatible change is published under `/v2/`; older apps keep reading `v1`.
+- A rule may carry `"engine": n`. An app whose engine level is lower skips that rule, not the file. Rules with unknown keys or an unknown behaviour name are skipped the same way.
+- Settings toggles are built from `filters`. Texts come from the file, in the phone's language, English when missing, shown as plain text with a length limit. A filter the app has never seen follows its `default` and is marked as new in Settings (the user's decision).
+
+### Hosting and publishing
+
+Same repository, published to GitHub Pages by a GitHub Actions workflow. Pages has a soft limit of 100 GB a month and serves with a 10 minute cache; `raw.githubusercontent.com` rate-limits anonymous requests. Releases stay for the app itself.
+
+The request is one GET with no cookies, no identifier, no query string and a generic user agent, from a session that shares nothing with the web views. GitHub logs the IP address of whoever asks. This is the only request the app makes to a host other than the two sites, and the README must say so.
+
+### Trust
+
+- The file has a detached Ed25519 signature (`filters.json.sig`), checked in the app with CryptoKit over the exact downloaded bytes. A file whose signature does not verify is dropped and tried again at the next check.
+- **The private key lives on the user's Mac, with a backup in their password manager (the user's decision).** CI verifies the signature and publishes; it never signs. A stolen GitHub account is then not enough to reach phones. Cost: every update needs that Mac.
+- The app ships two public keys, main and backup, from the first build that updates over the air. Adding a key later needs a reinstall.
+
+Limits the app enforces whatever the file says:
+
+1. Each site's hosts, home page and data store are fixed in the app.
+2. Sign-in, settings and message routes are classified first by patterns in the app. The file cannot reclassify them, so rule 1 of section 6 holds.
+3. Redirects go only to a path on the same site (starts with one `/`, resolves to the site's host).
+4. A rule can only hide, with the declarations the engine writes. Section 6 guards and the watchdog stay as they are.
+5. Selectors may not contain `{`, `}`, `;`, `@` or a backslash. Filter ids, rule ids and route classes match a fixed pattern, since they are written into selectors.
+6. Size limits: 256 KB, 200 rules a site, and a maximum length for selectors, texts and route patterns. Route patterns are limited to a subset without nested repetition.
+7. Behaviours are asked for by name. The file describes no click, scroll or timing.
+8. The bridge keeps its five message shapes. Nothing read from a page leaves the app.
+9. Downloaded bytes are never spliced into the script. They are decoded into Swift types and encoded again by `ScriptBuilder`.
+
+What remains: a correctly signed but hostile file could hide chosen things (one account's posts, for example) or break pages. It cannot read or send anything.
+
+To close before building: tier 1 `css` rules are checked only on their last compound, so `main > div` passes and only the watchdog catches it. The validator must refuse selectors that can match a direct child of `main` or `body`.
+
+### App behaviour
+
+- **When**: on launch or return to the foreground if 24 hours have passed, and sooner (at most once an hour) after a rule trips. Automatic updates are on by default, with a switch in Settings (the user's decision).
+- **Cache**: the current file and the one before it, in Application Support. Without a network the app uses what it has. It uses the higher version of the cached file and the bundled one.
+- **Swap**: written to a temporary file, renamed, and applied at the next full page load, never in the middle of a page.
+- **Automatic rollback**: if the watchdog empties a page twice in the first 24 hours of a new version, the app goes back to the previous file and does not install that version again.
+- **Settings**: the filter version and when it was last checked, "Check for updates", "Update automatically", and "Use the filters that came with the app".
+
+### Tests and finding breakage
+
+The repository has no CI today. For every pull request that touches `filters/`, on a macOS runner:
+
+- the same validator the app uses, run as a command;
+- `FilterTests` against the fixtures;
+- checks: no generated class names, every text label in English and Spanish, unique ids, a higher version, a valid signature before publishing.
+
+Without collecting data: Diagnostics already counts matches per rule, on screen only. A "Report a problem" button would open a GitHub issue filled in with the filter version, rule ids and counts, with no paths, which the user reads and edits before sending. Later, a local hint when a filter that used to match has been at zero for days.
+
+### Flow
+
+1. A pull request changes `filters/x.json` and its fixture. CI validates and runs the tests.
+2. After the merge, the user runs one command on their Mac that raises the version and signs, and pushes the signature.
+3. The workflow verifies the signature and publishes to Pages.
+4. The phone downloads, checks signature, version and limits, stores the file, and applies it at the next page load.
+
+### Build order
+
+1. Move rules, routes and the catalog into `filters/*.json`, and `preferFollowing` into the engine. The app behaves the same and makes no request.
+2. The validator with the limits above, shared by the app and CI.
+3. Download, signature, cache, rollback and the Settings section.
+4. The test workflow and the publishing workflow.
+
+Later: the Following tab's selectors as parameters of the behaviour, the report button, the zero-match hint, a mirror, third-party lists, more languages.

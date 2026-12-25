@@ -1,6 +1,6 @@
-name: Sieve
+name: Nel
 options:
-  bundleIdPrefix: local.sieve
+  bundleIdPrefix: local.nel
   createIntermediateGroups: true
   developmentLanguage: en
   deploymentTarget:
@@ -16,16 +16,16 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
-  SieveCore:
-    path: Packages/SieveCore
+  NelCore:
+    path: Packages/NelCore
 targets:
-  Sieve:
+  Nel:
     type: application
     platform: iOS
     sources:
       - App
     dependencies:
-      - package: SieveCore
+      - package: NelCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -39,27 +39,27 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Lets a site use the camera when you take a photo or video to post or send."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lets a site use the microphone when you record a video or voice message."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lets you save images from a page to your photo library."
-  SieveAppTests:
+  NelAppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - AppTests
     dependencies:
-      - target: Sieve
-      - package: SieveCore
+      - target: Nel
+      - package: NelCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Sieve:
+  Nel:
     build:
       targets:
-        Sieve: all
-        SieveAppTests: [test]
+        Nel: all
+        NelAppTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - SieveAppTests
+        - NelAppTests

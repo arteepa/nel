@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SieveCore
+@testable import NelCore
 
 @MainActor
 @Suite(.fewAtOnce) struct InstagramFilterTests {
@@ -69,7 +69,7 @@ import Testing
         #expect(try await page.number("document.getElementById('comments1').scrollTop") == 100)
 
         // Reels loaded later are covered too, and stay in the layout.
-        try await page.run("const r = document.getElementById('reel2').cloneNode(true); r.id = 'reel3'; r.removeAttribute('data-sieve-veil'); document.getElementById('pager').append(r)")
+        try await page.run("const r = document.getElementById('reel2').cloneNode(true); r.id = 'reel3'; r.removeAttribute('data-nel-veil'); document.getElementById('pager').append(r)")
         #expect(await page.eventually { try await !page.isVisible("reel3") })
         #expect(try await page.number("document.getElementById('reel3').offsetHeight") > 100)
 
@@ -95,6 +95,6 @@ import Testing
         try await page.pause(0.3)
         #expect(try await page.number("window.scrollY") == 600)
         try await page.expect(visible: ["comments", "more"])
-        #expect(try await page.js("!document.querySelector('[data-sieve-lock], [data-sieve-veil]')"))
+        #expect(try await page.js("!document.querySelector('[data-nel-lock], [data-nel-veil]')"))
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import WebKit
-@testable import SieveCore
+@testable import NelCore
 
 enum HarnessError: Error { case missingElement(String), missingFixture(String), notReady }
 
@@ -45,7 +45,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     private(set) var navigations: [String] = []
     private var loadStarted = false
 
-    /// - script: false loads the page without Sieve, for comparison.
+    /// - script: false loads the page without nel, for comparison.
     /// - extraRules: JS array source, registered after the site pack.
     init(_ fixture: String, at url: String, enabled: Set<FilterID>? = nil, script: Bool = true,
          extraRules: String? = nil, debug: Bool = false, setup: String? = nil) async throws {
@@ -66,7 +66,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             var source = try ScriptBuilder.userScriptSource(config: config(enabled, debug: debug))
             if let extraRules {
                 source = source.replacingOccurrences(
-                    of: "__sieve.boot(", with: "__sieve.register('\(site.rawValue)', \(extraRules), {});\n__sieve.boot(")
+                    of: "__nel.boot(", with: "__nel.register('\(site.rawValue)', \(extraRules), {});\n__nel.boot(")
             }
             content.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
                                                forMainFrameOnly: true, in: Self.world))

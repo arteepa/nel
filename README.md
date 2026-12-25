@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/nel-wordmark.svg">
+  <img src="docs/brand/nel-wordmark-ink.svg" alt="" width="200">
+</picture>
+
 # nel
 
 Instagram and X on your iPhone, without the endless feeds.
@@ -21,7 +26,7 @@ You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and
 brew install xcodegen
 cp Config/Local.example.xcconfig Config/Local.xcconfig   # add your team ID and a bundle ID
 xcodegen generate
-open Sieve.xcodeproj
+open Nel.xcodeproj
 ```
 
 Choose your iPhone and press Run. With a free Apple account the app stops opening after 7 days, and you have to install it again.
@@ -31,18 +36,17 @@ Choose your iPhone and press Run. With a free Apple account the app stops openin
 No account is needed: the tests use small hand-written pages.
 
 ```sh
-cd Packages/SieveCore && swift test
+cd Packages/NelCore && swift test
 ```
 
-The app's own tests run in the simulator from Xcode (scheme `Sieve`).
+The app's own tests run in the simulator from Xcode (scheme `Nel`).
 
 ## How it is organised
 
 | Path | What it holds |
 |---|---|
 | `App/` | The iPhone app (SwiftUI and `WKWebView`) |
-| `Packages/SieveCore/` | Filter list, navigation rules and settings |
-| `Packages/SieveCore/Sources/SieveCore/Resources/` | The filters: `instagram.js`, `x.js` and the engine that runs them |
+| `Packages/NelCore/` | Filter list, navigation rules and settings |
+| `Packages/NelCore/Sources/NelCore/Resources/` | The filters: `instagram.js`, `x.js` and the engine that runs them |
 | `docs/PLAN.md` | Design, limits and what has been checked on the real sites |
-
-The code still uses the working name, Sieve.
+| `docs/BRAND.md` | Logo, colours, type, interface and voice |

@@ -4,7 +4,7 @@
 (() => {
   const CELL = '[data-testid="cellInnerDiv"]';
 
-  __sieve.register('x', [
+  __nel.register('x', [
     // `data-pinned-timeline` exists in the public bundle of the new client. The legacy branch is unverified.
     {
       id: 'x.forYou.prefer', filter: 'x.forYou', on: ['home'], behavior: 'preferFollowing',

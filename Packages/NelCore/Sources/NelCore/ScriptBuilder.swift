@@ -1,10 +1,10 @@
 import Foundation
 
 public enum ScriptBuilder {
-    public static let worldName = "sieve"
-    public static let handlerName = "sieve"
+    public static let worldName = "nel"
+    public static let handlerName = "nel"
 
-    /// Engine, site pack and boot call, wrapped so that nothing runs (and `window.__sieve` stays
+    /// Engine, site pack and boot call, wrapped so that nothing runs (and `window.__nel` stays
     /// undefined) on hosts the site does not own, such as a Facebook login page.
     public static func userScriptSource(config: BridgeConfig) throws -> String {
         guard let site = Site(rawValue: config.site) else { throw CocoaError(.coderInvalidValue) }
@@ -13,18 +13,18 @@ public enum ScriptBuilder {
         if (!\(try json(site.appHosts.sorted())).includes(location.hostname)) return;
         \(try resource("engine"))
         \(try resource(site.rawValue))
-        __sieve.boot(\(try json(config)));
+        __nel.boot(\(try json(config)));
         })();
         """
     }
 
     public static func updateCall(config: BridgeConfig) -> String {
         // Strings, integers and booleans only, so encoding cannot fail.
-        "window.__sieve&&__sieve.update(\(try! json(config)));"
+        "window.__nel&&__nel.update(\(try! json(config)));"
     }
 
     public static func pauseCall(_ paused: Bool) -> String {
-        "window.__sieve&&__sieve.setPaused(\(paused));"
+        "window.__nel&&__nel.setPaused(\(paused));"
     }
 
     private static func json(_ value: some Encodable) throws -> String {

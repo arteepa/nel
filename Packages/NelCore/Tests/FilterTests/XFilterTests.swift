@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SieveCore
+@testable import NelCore
 
 @MainActor
 @Suite(.fewAtOnce) struct XFilterTests {
@@ -102,7 +102,7 @@ import Testing
         let off = try await Page("x-video", at: Self.x + "/someone/status/123/video/1", enabled: Self.withoutForYou.subtracting([.xImmersive]))
         try await off.pause(0.6)
         try await off.expect(visible: ["v1"])
-        #expect(try await off.js("!document.querySelector('[data-sieve-lock], [data-sieve-veil]')"))
+        #expect(try await off.js("!document.querySelector('[data-nel-lock], [data-nel-veil]')"))
     }
 
     /// The path stays the same while this player moves on, so only the script can hold it.
@@ -117,7 +117,7 @@ import Testing
     @Test func horizontalGalleryIsNotPinned() async throws {
         let page = try await Page("x-gallery", at: Self.x + "/someone/status/123/photo/1")
         try await page.pause(0.8)
-        #expect(try await page.js("!document.querySelector('[data-sieve-lock], [data-sieve-veil]')"))
+        #expect(try await page.js("!document.querySelector('[data-nel-lock], [data-nel-veil]')"))
         try await page.run("window.scrollTo(0, 500)")
         #expect(try await page.number("window.scrollY") == 500)
     }

@@ -1,4 +1,4 @@
-import SieveCore
+import NelCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -53,7 +53,7 @@ struct TopBar: View {
         #endif
     }
 
-    /// The system's own button, so iOS does not ask for permission and Sieve only sees the clipboard when it is tapped.
+    /// The system's own button, so iOS does not ask for permission and nel only sees the clipboard when it is tapped.
     private var pasteButton: some View {
         PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
             Task { @MainActor in

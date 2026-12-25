@@ -1,4 +1,4 @@
-import SieveCore
+import NelCore
 import SwiftUI
 
 struct RootView: View {
@@ -52,7 +52,7 @@ struct RootView: View {
 
     private func start() {
         #if DEBUG
-        // simctl launch <device> local.sieve.app -debugOpenURL https://x.com/explore
+        // simctl launch <device> local.nel.app -debugOpenURL https://x.com/explore
         if let text = UserDefaults.standard.string(forKey: "debugOpenURL"), let target = SiteLinks.debugTarget(text) {
             return model.open(target.url, on: target.site)
         }
@@ -95,7 +95,7 @@ private struct FailureView: View {
         } actions: {
             Button("error.retry", action: retry)
                 .buttonStyle(.borderedProminent)
-                // White on the light orange of dark mode would be hard to read.
+                // White on the light orange would be hard to read.
                 .foregroundStyle(Color(.systemBackground))
             if failure == .sentToSafari { Button("error.safari.open", action: openInSafari) }
         }
