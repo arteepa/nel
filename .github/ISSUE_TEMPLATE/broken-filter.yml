@@ -1,0 +1,68 @@
+name: A filter stopped working
+description: Something that should be hidden shows up, or a filter hides too much.
+labels: [filter]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public for good. **Do not attach screenshots of a signed-in page, page source, or addresses that name an account.** Rule names and counts from Diagnostics are enough. English or Spanish, both fine.
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [Instagram, X]
+    validations:
+      required: true
+  - type: input
+    id: filter
+    attributes:
+      label: Filter
+      description: The switch in Settings, as it is written there.
+      placeholder: Suggested posts and accounts
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - It no longer hides something
+        - It hides something it should leave alone
+        - The page is blank or broken
+        - nel says filters are paused
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What you saw
+      description: In words, with no names or post text. Say which page (Home, a profile, a post, Explore).
+      placeholder: A "Suggested for you" post stayed in Home, about one in every ten posts.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings, then Diagnostics, with "Count filter matches" on. Open the page, scroll a little, come back and copy the page type and the rule counts.
+      render: text
+      placeholder: |
+        Page type: home
+        ig.suggested.posts 0
+        ig.ads.label 3
+  - type: input
+    id: language
+    attributes:
+      label: Language of the site
+      description: The language Instagram or X shows you. Some filters depend on it.
+      placeholder: English
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: nel and iOS versions
+      description: The commit or date you built nel from, and your iOS version.
+      placeholder: built on 2026-12-25, iOS 27.2
+    validations:
+      required: true

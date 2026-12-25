@@ -1,0 +1,36 @@
+name: A bug in the app
+description: Something outside the filters - sign-in, navigation, the keyboard, settings.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public for good. **Do not attach screenshots of a signed-in page or addresses that name an account.** English or Spanish, both fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Open X
+        2. ...
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [Instagram, X, Both, Neither]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: nel, iOS and iPhone
+      placeholder: built on 2026-12-25, iOS 27.2, iPhone 17
+    validations:
+      required: true
