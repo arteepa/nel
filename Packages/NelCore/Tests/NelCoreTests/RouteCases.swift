@@ -78,7 +78,9 @@ struct RouteCase {
         .init("/someone", .profile), .init("/someone/with_replies", .profile), .init("/i/bookmarks", .profile),
         .init("/i/lists/1", .profile), .init("/i/communities/1", .profile), .init("/i/user/1", .profile),
         // X's own pages, sign-in steps among them. Unknown ones get no filters.
-        .init("/i/jf/onboarding/web", .other), .init("/i/unknown", .other), .init("/i/", .other), .init("/ivan", .profile),
+        .init("/i/jf/onboarding/web", .other), .init("/i/unknown", .other), .init("/i/", .other),
+        .init("/i", .other), .init("/i/anything", .other), .init("/i/bookmarksfan", .other), .init("/i/videos", .other),
+        .init("/i/status", .other), .init("/i/bookmarks/all", .profile), .init("/i/videos/123", .media, pin: "video:123"), .init("/ivan", .profile),
         .init("/", .other), .init("", .other),
     ]
 }

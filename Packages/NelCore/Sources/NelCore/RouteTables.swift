@@ -55,8 +55,8 @@ public struct RouteRule: Codable, Equatable, Sendable {
     }
 }
 
-/// Sign-in, settings and message routes. Always matched before the file's routes, so no file can give these
-/// pages another class, block them or redirect them.
+/// Sign-in, settings and message routes, and the pages of X's own that nobody has classified. Always matched
+/// before the file's routes, so no file can give these pages another class, block them or redirect them.
 enum ProtectedRoutes {
     static func routes(for site: Site) -> [RouteRule] {
         switch site {
@@ -68,6 +68,9 @@ enum ProtectedRoutes {
             RouteRule(pattern: #"^/(i/flow|login|logout|signup|account|i/oauth2|oauth|sessions|session)(/|$)"#, cls: .auth),
             RouteRule(pattern: #"^/settings(/|$)"#, cls: .settings),
             RouteRule(pattern: #"^/(messages|i/chat)(/|$)"#, cls: .dm),
+            // X serves new sign-in steps under /i (/i/jf/onboarding/web), so an unknown /i page gets no filters.
+            // The lookahead lists the ones the file may classify. A new one needs a new version of the app.
+            RouteRule(pattern: #"^/i(?!/(bookmarks|lists|communities|user|trends)(/|$)|/(status|videos?)/\d)(/|$)"#, cls: .other),
         ]
         }
     }

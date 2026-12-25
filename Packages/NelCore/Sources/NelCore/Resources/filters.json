@@ -114,7 +114,6 @@
         { "pattern": "^/i/(videos|video)/(\\d+)", "cls": "media", "pinGroup": 2, "pinnedBy": "x.immersive" },
         { "pattern": "^/[^/]+/status/\\d+", "cls": "post" },
         { "pattern": "^/i/(bookmarks|lists|communities|user)(/|$)", "cls": "profile" },
-        { "pattern": "^/i(/|$)", "cls": "other" },
         { "pattern": "^/[^/]", "cls": "profile" }
       ],
       "rules": [

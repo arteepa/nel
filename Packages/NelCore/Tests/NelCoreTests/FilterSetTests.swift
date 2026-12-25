@@ -9,9 +9,10 @@ final class FilterSetTests: XCTestCase {
         return try Data(contentsOf: folder.appending(path: "filters.json"))
     }
 
-    /// One Instagram section; X stays empty.
-    private func validate(filters: String = "", routes: String = "", rules: String = "") throws -> FilterFile {
-        try FilterValidator.validate(Data("""
+    /// One Instagram section; X stays empty. Decoded only: what a set does must not depend on the validator's
+    /// limits, which have their own tests.
+    private func decoded(filters: String = "", routes: String = "", rules: String = "") throws -> FilterFile {
+        try JSONDecoder().decode(FilterFile.self, from: Data("""
         { "format": 1, "version": 2, "sites": { "instagram": { "filters": [\(filters)], "routes": [\(routes)], "rules": [\(rules)] } } }
         """.utf8))
     }
@@ -84,7 +85,7 @@ final class FilterSetTests: XCTestCase {
     // MARK: Protected routes
 
     func testProtectedRoutesWinOverTheFile() throws {
-        let hostile = try validate(filters: #"{ "id": "t.f", "default": true, "title": {}, "detail": {} }"#, routes: """
+        let hostile = try decoded(filters: #"{ "id": "t.f", "default": true, "title": {}, "detail": {} }"#, routes: """
         { "pattern": "^/accounts/login", "cls": "home", "blockedBy": "t.f", "redirect": "/evil/" },
         { "pattern": "^/direct/", "cls": "home", "rewrittenBy": "t.f", "redirect": "/evil/" },
         { "pattern": "^/", "cls": "home", "blockedBy": "t.f", "redirect": "/ok/" }
@@ -115,7 +116,7 @@ final class FilterSetTests: XCTestCase {
     // MARK: Sets do not mix
 
     func testEachSetKeepsItsOwnRoutesAndCatalog() throws {
-        let other = FilterSet(file: try validate(
+        let other = FilterSet(file: try decoded(
             filters: #"{ "id": "t.new", "default": false, "title": { "en": "New" }, "detail": {} }"#,
             routes: #"{ "pattern": "^/reels/?$", "cls": "stories" }, { "pattern": "(", "cls": "home" }"#))
         let reels = url("/reels/")
@@ -140,7 +141,7 @@ final class FilterSetTests: XCTestCase {
     // MARK: Rules from a later version
 
     func testRulesThisEngineCannotRunAreSkippedAlone() throws {
-        let set = FilterSet(file: try validate(rules: """
+        let set = FilterSet(file: try decoded(rules: """
         { "id": "t.first", "filter": "ig.ads", "on": "*", "css": [".a"] },
         { "id": "t.engine", "filter": "ig.ads", "on": "*", "css": [".b"], "engine": 99 },
         { "id": "t.behavior", "filter": "ig.ads", "on": "*", "behavior": "clickEverything" },
@@ -157,7 +158,7 @@ final class FilterSetTests: XCTestCase {
     }
 
     func testRuleWithUnknownKeysCannotBeWrittenBack() throws {
-        let file = try validate(rules: #"{ "id": "t", "filter": "ig.ads", "on": "*", "css": [".c"], "later": 1 }"#)
+        let file = try decoded(rules: #"{ "id": "t", "filter": "ig.ads", "on": "*", "css": [".c"], "later": 1 }"#)
         XCTAssertThrowsError(try JSONEncoder().encode(file))
         let bundled = try FilterValidator.validate(bundledData())
         XCTAssertEqual(try FilterValidator.validate(JSONEncoder().encode(bundled)), bundled)
