@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}article,li,.box{display:block;min-height:60px}a{display:inline-block;min-width:20px;min-height:20px}</style><script>
+var clicks = 0;
+function pick(tab){ clicks++; if (window.stubborn) return; document.querySelectorAll('[role=tab]').forEach(function(t){ t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); }); }
+</script></head><body><main>
+<div role="tablist"><button id="tab-foryou" role="tab" data-pinned-timeline="for-you" aria-selected="true" onclick="pick(this)">For you</button><button id="tab-list" role="tab" aria-selected="false" onclick="pick(this)">A list</button><button id="tab-following" role="tab" data-pinned-timeline="following" aria-selected="false" onclick="pick(this)">Following</button></div>
+<section id="timeline"><article id="tweet"><div lang="en">Ad</div><a href="/ad"><span>Ad</span></a></article><article id="label-en"><div><span>Ad</span></div><div lang="en">buy</div></article><article id="label-es"><div><span>Promocionado</span></div><div lang="es">compra</div></article>
+<section id="wtf"><h2>Who to follow</h2><button>Follow</button><a href="/i/connect_people">Show more</a></section></section></main>
+<div id="sheet" role="dialog" class="box"><a href="https://apps.apple.com/app/x">Get the app</a></div>
+<div id="bottom" data-bottom-bar class="box"><a href="/home">Home</a><a href="https://apps.apple.com/app/x">App</a></div>
+<div id="prompt" data-bottom-bar class="box"><a href="https://apps.apple.com/app/x">Get the app</a></div>
+<nav id="nav"><a id="tab-home" href="/home">Home</a><a id="tab-explore" href="/explore">Explore</a><a id="tab-notifications" href="/notifications">Notifications</a><a id="tab-dm" href="/messages">Messages</a></nav></body></html>

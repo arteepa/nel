@@ -1,0 +1,4 @@
+// Your Apple team ID. A free personal team works.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+// Any ID that nobody else has registered with Apple.
+APP_BUNDLE_ID = com.example.nel

@@ -1,0 +1,4 @@
+// Defaults for everyone. To run on your own iPhone, copy Local.example.xcconfig
+// to Local.xcconfig (ignored by git) and fill it in.
+APP_BUNDLE_ID = local.sieve.app
+#include? "Local.xcconfig"

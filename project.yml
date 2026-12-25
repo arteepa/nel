@@ -1,0 +1,65 @@
+name: Sieve
+options:
+  bundleIdPrefix: local.sieve
+  createIntermediateGroups: true
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "18.0"
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  SieveCore:
+    path: Packages/SieveCore
+targets:
+  Sieve:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: SieveCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: nel
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Lets a site use the camera when you take a photo or video to post or send."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lets a site use the microphone when you record a video or voice message."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lets you save images from a page to your photo library."
+  SieveAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - AppTests
+    dependencies:
+      - target: Sieve
+      - package: SieveCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Sieve:
+    build:
+      targets:
+        Sieve: all
+        SieveAppTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SieveAppTests
