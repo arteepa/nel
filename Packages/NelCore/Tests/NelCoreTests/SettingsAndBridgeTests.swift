@@ -19,8 +19,8 @@ final class SettingsAndBridgeTests: XCTestCase {
         let store = SettingsStore(defaults: defaults)
         var changes: [Site] = []
         store.onChange = { changes.append($0) }
-        XCTAssertEqual(store.enabled(for: .x).count, 6)
-        XCTAssertEqual(store.enabled(for: .instagram).count, 6)
+        XCTAssertEqual(store.enabled(for: .x).count, 7)
+        XCTAssertEqual(store.enabled(for: .instagram).count, 7)
 
         XCTAssertFalse(store.isEnabled(.igFollowingFeed), "Following has no stories")
 
@@ -33,7 +33,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         let reopened = SettingsStore(defaults: defaults)
         XCTAssertFalse(reopened.isEnabled(.xExplore))
         XCTAssertFalse(reopened.enabled(for: .x).contains(.xExplore))
-        XCTAssertEqual(reopened.enabled(for: .instagram).count, 6)
+        XCTAssertEqual(reopened.enabled(for: .instagram).count, 7)
         XCTAssertFalse(reopened.isEnabled(FilterID(rawValue: "nope")))
     }
 
