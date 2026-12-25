@@ -1,9 +1,12 @@
 name: Tests
 
+# Off for now: tests run on the maintainer's Mac before each merge.
+# To turn the checks back on, restore the `push` and `pull_request` triggers:
+#   push:
+#     branches: [main]
+#   pull_request:
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
