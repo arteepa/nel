@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}.box{display:block;min-height:60px}a{display:inline-block;min-width:20px;min-height:20px}</style><style>#page{position:fixed;inset:0;overflow-y:auto}#pager{position:relative;height:400px}#card{position:absolute;inset:0;z-index:1}#card>div{height:100%;overflow:hidden}.slide{height:400px}#player{position:absolute;inset:0}video{display:block;width:100%;height:100%}#popup{position:fixed;inset:0;z-index:9}</style></head><body>
+<!-- Everything seen on TikTok's feed pages, signed out, in one page: the pager, the bars, the app dialog, and what Following shows. -->
+<div id="app"><div id="page" class="css-pp44ee-DivPageContainer e1"><div id="header" class="css-hh22cc-DivHeader e1" style="height:50px"><div id="open-app" class="css-op33dd-DivOpenTikTokButtonWrapper e1"><button>Open app</button></div><a id="search-link" href="/search">Search</a><div id="menu" data-e2e="view-nav-arrow">Menu</div></div>
+<div id="pager"><div id="card" data-e2e="video-card"><div><div style="transform:translateY(0)"><div class="slide" id="slide1"><div data-e2e="video-slide-active"><a href="/@one">one</a><button>Like</button></div></div><div class="slide" id="slide2"><div data-e2e="video-slide-1"><a href="/@two">two</a><button>Like</button></div></div></div></div></div>
+<div id="tiktok-webapp-mobile-player-container"><div id="player"><video id="video"></video></div></div></div>
+<h3 id="login-tip" data-e2e="login-tip">Log in to see your accounts</h3><button id="login" data-e2e="login-button">Log in</button>
+<div id="suggested" class="css-rr55ff-DivRecommendListContainer e1"><div id="suggested-title" data-e2e="suggest-accounts">Suggested accounts</div><div id="account" class="box"><a href="/@three">three</a><button>Follow</button></div></div>
+</div><footer id="bar" class="css-aa11bb-FooterContainer e1" style="position:fixed;bottom:0;left:0;width:100%;height:50px;display:flex;z-index:5">
+<div id="tab-home" class="css-abc123-DivTabContainer e1"><a data-e2e="home-icon" href="/">Home</a></div>
+<div id="tab-discover" class="css-abc123-DivTabContainer e1"><a data-e2e="discover-icon" href="/discover">Discover</a></div>
+<div id="tab-plus" style="min-width:20px;min-height:20px"><div id="plus" data-e2e="open-titok-icon">+</div></div>
+<div id="tab-inbox" class="css-abc123-DivTabContainer e1"><a data-e2e="dm-icon" href="/inbox">Inbox</a></div>
+<div id="tab-me" class="css-abc123-DivTabContainer e1"><a data-e2e="profile-icon" href="/profile">Profile</a></div></footer>
+<div id="popup" data-e2e="fyp-launch-popup" role="presentation"><section id="popup-card" data-e2e="bottom-cta-container" role="dialog" class="box"><button>Open TikTok</button></section></div>
+<div id="cta-bottom-dialog" class="css-abc123-DivContainer e1"><div id="sheet-mask" class="css-abc123-DivMask e1" style="position:fixed;inset:0;background:rgba(0,0,0,.5)"></div><div class="css-abc123-DivBodyWrapper e1" style="position:fixed;bottom:0;left:0;right:0"><section id="sheet-card" data-e2e="bottom-cta-container" role="dialog" class="box"><button>Open TikTok</button></section></div></div>
+</div></body></html>

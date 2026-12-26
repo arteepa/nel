@@ -24,7 +24,7 @@ body:
     id: site
     attributes:
       label: Site
-      options: [Instagram, X, Both, Neither]
+      options: [Instagram, X, TikTok, More than one, None]
     validations:
       required: true
   - type: input

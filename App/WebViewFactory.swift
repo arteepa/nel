@@ -21,7 +21,7 @@ enum WebViewFactory {
         if let script { configuration.userContentController.addUserScript(script) }
 
         // X sends the default web view to Safari, so there it gets Mobile Safari's suffix (the user's
-        // decision, 2026-12-23). Instagram keeps WebKit's default.
+        // decision, 2026-12-23). The other sites keep WebKit's default.
         if site == .x { configuration.applicationNameForUserAgent = safariSuffix }
         let webView = SiteWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true

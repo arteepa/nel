@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import NelCore
 
-/// App-wide state: the two site sessions, which one is showing, and the filter settings.
+/// App-wide state: the site sessions, which one is showing, and the filter settings.
 @MainActor @Observable
 final class AppModel {
     /// Shared with `OpenSiteIntent`, which runs outside the view tree.

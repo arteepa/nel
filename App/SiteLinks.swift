@@ -11,13 +11,17 @@ enum SiteLinks {
         return parts.url
     }
 
-    /// Other addresses the sites use in shared links; the paths are the same as on the main host.
+    /// Other addresses the sites use in shared links; the paths are the same as on the main host, except on `shortHosts`.
     private static let aliases: [String: Site] = [
         "instagr.am": .instagram, "www.instagr.am": .instagram, "m.instagram.com": .instagram,
         "www.x.com": .x, "www.twitter.com": .x,
+        "vm.tiktok.com": .tiktok, "vt.tiktok.com": .tiktok,
     ]
 
-    /// The first Instagram or X link in pasted text, which may have other words around it.
+    /// TikTok's share links: a bare code, which should live under `/t/` on the main host. Unverified on the real site.
+    private static let shortHosts: Set<String> = ["vm.tiktok.com", "vt.tiktok.com"]
+
+    /// The first Instagram, X or TikTok link in pasted text, which may have other words around it.
     static func target(in text: String) -> (site: Site, url: URL)? {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
         for match in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
@@ -29,13 +33,14 @@ enum SiteLinks {
             parts.port = nil
             parts.user = nil
             parts.password = nil
+            if shortHosts.contains(host) { parts.percentEncodedPath = "/t" + parts.percentEncodedPath }
             if let clean = parts.url { return (site, clean) }
         }
         return nil
     }
 
     #if DEBUG
-    /// For integration checks: accepts only https addresses on the two sites' own hosts.
+    /// For integration checks: accepts only https addresses on the sites' own hosts.
     static func debugTarget(_ text: String) -> (site: Site, url: URL)? {
         guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme?.lowercased() == "https", let host = url.host(), let site = Site.owning(host: host) else { return nil }

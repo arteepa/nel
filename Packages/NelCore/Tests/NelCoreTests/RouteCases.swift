@@ -16,7 +16,13 @@ struct RouteCase {
         self.pin = pin
     }
 
-    static func all(for site: Site) -> [RouteCase] { site == .instagram ? instagram : x }
+    static func all(for site: Site) -> [RouteCase] {
+        switch site {
+        case .instagram: instagram
+        case .x: x
+        case .tiktok: tiktok
+        }
+    }
 
     static let instagram: [RouteCase] = [
         .init("/accounts/login/", .auth), .init("/accounts/login/?next=%2Freels%2F", .auth),
@@ -82,5 +88,36 @@ struct RouteCase {
         .init("/i", .other), .init("/i/anything", .other), .init("/i/bookmarksfan", .other), .init("/i/videos", .other),
         .init("/i/status", .other), .init("/i/bookmarks/all", .profile), .init("/i/videos/123", .media, pin: "video:123"), .init("/ivan", .profile),
         .init("/", .other), .init("", .other),
+    ]
+
+    /// Blocked pages go to Following, which is TikTok's `homeURL`.
+    static let tiktok: [RouteCase] = [
+        .init("/", .reelsFeed, .block), .init("", .reelsFeed, .block), .init("/?lang=es", .reelsFeed, .block),
+        .init("/foryou", .reelsFeed, .block), .init("/foryou/", .reelsFeed, .block), .init("/foryou?lang=es", .reelsFeed, .block),
+        .init("/friends", .reelsFeed, .block),
+        .init("/foryoufan", .other), .init("/friendship", .other),
+        .init("/following", .home), .init("/following/", .home), .init("/following?lang=es", .home), .init("/followingfan", .other),
+        .init("/explore", .explore, .block), .init("/discover", .explore, .block), .init("/discover/arts", .explore, .block),
+        .init("/channel/cats", .explore, .block), .init("/topics/comedy", .explore, .block), .init("/trending", .explore, .block),
+        .init("/shortdrama", .explore, .block), .init("/shop", .explore, .block), .init("/shop/a/1", .explore, .block),
+        .init("/exploreabc", .other), .init("/shopping", .other),
+        .init("/live", .explore, .block), .init("/live/gaming", .explore, .block), .init("/livefoo", .other),
+        .init("/search", .search), .init("/search?q=cats", .search), .init("/search/user?q=cats", .search), .init("/searchlight", .other),
+        .init("/@a/video/123", .media, pin: "video:123"), .init("/@a/video/123?lang=es", .media, pin: "video:123"),
+        .init("/@some.one_1/photo/123", .media, pin: "video:123"),
+        .init("/@a/live", .post), .init("/@a/live/", .post), .init("/@a/livefoo", .profile),
+        .init("/@a", .profile), .init("/@a/", .profile), .init("/@a/video", .profile), .init("/@a/playlist/x-1", .profile),
+        // Names that look like the site's own pages.
+        .init("/@login", .profile), .init("/@live", .profile), .init("/@foryou", .profile), .init("/@inbox", .profile),
+        .init("/tag/x", .profile), .init("/music/x-1", .profile), .init("/profile", .profile), .init("/place/x-1", .profile),
+        .init("/question/x-1", .profile), .init("/collection/x-1", .profile), .init("/tagged", .other),
+        .init("/login", .auth), .init("/login/phone-or-email", .auth), .init("/login?redirect_url=%2Fforyou", .auth),
+        .init("/signup", .auth), .init("/logout", .auth), .init("/passport/web/x", .auth), .init("/auth/authorize", .auth),
+        .init("/oauth/authorize", .auth), .init("/legal/terms-of-service", .auth), .init("/verify", .auth), .init("/captcha", .auth),
+        .init("/loginfan", .other), .init("/authors", .other),
+        .init("/setting", .settings), .init("/settings/x", .settings), .init("/coin", .settings), .init("/recharge", .settings),
+        .init("/feedback", .settings), .init("/settingsfan", .other),
+        .init("/inbox", .dm), .init("/messages", .dm), .init("/messages/1", .dm), .init("/inboxfan", .other),
+        .init("/t/ZMabc/", .other),
     ]
 }

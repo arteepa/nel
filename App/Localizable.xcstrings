@@ -58,13 +58,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens a copied Instagram or X link"
+            "value" : "Opens a copied Instagram, X or TikTok link"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre un enlace copiado de Instagram o X"
+            "value" : "Abre un enlace copiado de Instagram, X o TikTok"
           }
         }
       }
@@ -126,13 +126,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This deletes the %@ login and website data stored in nel. It can’t be undone. Your account and the other site aren’t affected."
+            "value" : "This deletes the %@ login and website data stored in nel. It can’t be undone. Your account and the other sites aren’t affected."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto borra la sesión y los datos web de %@ guardados en nel. No se puede deshacer. Tu cuenta y el otro sitio no se ven afectados."
+            "value" : "Esto borra la sesión y los datos web de %@ guardados en nel. No se puede deshacer. Tu cuenta y los otros sitios no se ven afectados."
           }
         }
       }
@@ -840,13 +840,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens nel on Instagram or X."
+            "value" : "Opens nel on Instagram, X or TikTok."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre nel en Instagram o X."
+            "value" : "Abre nel en Instagram, X o TikTok."
           }
         }
       }
@@ -1078,13 +1078,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filters run on your iPhone. nel isn’t affiliated with Instagram or X."
+            "value" : "Filters run on your iPhone. nel isn’t affiliated with Instagram, X or TikTok."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los filtros funcionan en tu iPhone. nel no está afiliada a Instagram ni a X."
+            "value" : "Los filtros funcionan en tu iPhone. nel no está afiliada a Instagram, X ni TikTok."
           }
         }
       }
@@ -1146,13 +1146,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Instagram or X link to open"
+            "value" : "No Instagram, X or TikTok link to open"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay un enlace de Instagram o X para abrir"
+            "value" : "No hay un enlace de Instagram, X o TikTok para abrir"
           }
         }
       }

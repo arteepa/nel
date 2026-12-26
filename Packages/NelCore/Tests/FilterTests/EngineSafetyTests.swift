@@ -7,6 +7,7 @@ import WebKit
 @Suite(.fewAtOnce) struct EngineSafetyTests {
     static let ig = "https://www.instagram.com"
     static let x = "https://x.com"
+    static let tt = "https://www.tiktok.com"
 
     // MARK: Pages that must not change
 
@@ -15,9 +16,12 @@ import WebKit
         ("ig-dm", "\(ig)/direct/t/1/"), ("ig-dm", "\(ig)/direct/inbox/"),
         ("x-login", "\(x)/i/flow/login"), ("x-login", "\(x)/login"), ("x-login", "\(x)/settings/account"), ("x-login", "\(x)/"),
         ("x-dm", "\(x)/messages/1-2"), ("x-dm", "\(x)/i/chat/1"),
+        ("tt-feed", "\(tt)/login"), ("tt-feed", "\(tt)/setting"), ("tt-feed", "\(tt)/inbox"), ("tt-feed", "\(tt)/messages"),
+        ("tt-video", "\(tt)/passport/web/x"), ("tt-search", "\(tt)/signup"), ("tt-profile", "\(tt)/inbox"),
     ]
     static let ordinaryPages: [(String, String)] = [
         ("ig-login", "\(ig)/"), ("ig-dm", "\(ig)/"), ("x-login", "\(x)/home"), ("x-dm", "\(x)/home"),
+        ("tt-feed", "\(tt)/following"),
     ]
 
     @Test(arguments: protectedPages)
@@ -26,7 +30,7 @@ import WebKit
         let filtered = try await Page(fixture, at: url)
         #expect(await filtered.eventually { filtered.messages.count >= 2 }, "the engine must be running")
         // Late content goes through the mutation path as well.
-        let late = "const d = document.createElement('div'); d.innerHTML = document.querySelector('main').innerHTML; document.body.append(d)"
+        let late = "const d = document.createElement('div'); d.innerHTML = document.querySelector('main, #app').innerHTML; document.body.append(d)"
         try await plain.run(late)
         try await filtered.run(late)
         try await filtered.pause(0.8)
@@ -41,7 +45,7 @@ import WebKit
     func baitIsLiveElsewhere(fixture: String, url: String) async throws {
         let plain = try await Page(fixture, at: url, script: false)
         let filtered = try await Page(fixture, at: url)
-        try await filtered.expect(hidden: [fixture.hasPrefix("x-") ? "promoted" : "bait-tab"])
+        try await filtered.expect(hidden: [fixture.hasPrefix("tt-") ? "tab-discover" : fixture.hasPrefix("x-") ? "promoted" : "bait-tab"])
         #expect(try await filtered.snapshot() != plain.snapshot())
     }
 

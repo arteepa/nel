@@ -433,7 +433,7 @@ Data only, never downloaded JavaScript. The script runs inside signed-in pages: 
 | `preferFollowing` on X | `x.js` | Code in the app, moved into the engine. It clicks, and a click described by a remote file could like or follow |
 | Guards, watchdog, hosts, navigation policy, user agent | engine and Swift | Never from the file |
 
-Not fixable this way: anything that needs new behaviour (ads inside stories, a new site). Those need a new build.
+Not fixable this way: anything that needs new behaviour (ads inside stories, since added in section 22, or a new site). Those need a new build.
 
 ### File format
 
@@ -595,3 +595,77 @@ The user's decision. Signed out, Instagram's front page shows a large "Open Inst
 - Labels are read with the same exact-text test as tier 3. They are fixed in `engine.js`, like the styles it writes: the filter file only names the behaviour, and the validator allows it on Instagram's `home` alone. An app without this behaviour skips the rule (section 17).
 - **This also widens limit 4 and limit 7 of section 17**: `landing` writes styles and clicks once. A file still cannot describe either; it can only switch this one fixed behaviour on, on that one route.
 - Seen signed out on iOS in the simulator, English interface. The Spanish labels ("Abrir Instagram", "Iniciar sesión", "Entrar") are guesses. Fixture: `ig-landing.html`.
+
+## 21. TikTok (2026-12-25)
+
+A third site, `Site.tiktok`, on `www.tiktok.com` as it is served to an iPhone. It needed a build (section 17): hosts, home page, data store and protected routes are fixed in the app.
+
+### What others block
+
+Looked at on 2026-12-25: three desktop extensions with public source (TikTok Feed Blocker, Sieve, FocusLayer), a few smaller ones, the App Store listings of iOS wrappers and Safari extensions (Dull, Scrollout, ScrollGuard, OpenClip), and AdGuard's mobile annoyance list.
+
+- Nearly all block For You. Most block or offer Explore and LIVE.
+- Following is split: some make it the safe home (Dull, Scrollout, Not for You), some can hide it too.
+- Occasional switches: Friends, Shop, suggested accounts, comments, counts.
+- Left alone: profiles, a video opened by its link, search, messages, upload.
+- Nobody was found handling, on the phone layout, the grid under an opened video, swiping on to the next video, or suggested searches.
+- **The desktop selectors do not apply.** An iPhone gets another web app; the hooks those projects use do not exist in it. Only AdGuard's app-prompt rules are for this layout.
+
+### What the phone layout is (seen signed out)
+
+Seen with a scratch tool outside the repository: a plain web view with an iPhone user agent and a throwaway data store, no sign-in. Nothing from those pages is in the repository; the fixtures are hand-written.
+
+- `/` and `/foryou` are the For You pager: slides of one size, stacked and moved by script, with a single `<video>` beside them. `/explore`, `/friends` and `/messages` answer with a redirect to `/foryou`.
+- A bar at the bottom: Home (`/`), Discover (`/discover`), a "+" that only opens the app, Inbox (`/inbox`), Profile (`/profile`). The header has "Open app", a menu and a link to `/search`.
+- `/following` signed out: a Log in button and "Suggested accounts".
+- `/search` with nothing typed: a "You may like" list of searches.
+- A video opened by its address is another page: one video, then a "You may like" grid of other videos, with app banners above, below and in a sheet. It has no pager.
+- A profile is a grid of that account's videos, with an app dialog over it.
+- App prompts appear on every page.
+- TikTok has no `<main>`. Its class names carry a readable part after a hash that changes (`css-…--DivTabContainer`); rules match that part with `[class*="…"]` and prefer `data-e2e` where there is one.
+- Sign-in with WebKit's default user agent showed the same choices as with Safari's. So TikTok keeps the default (section 12); nobody has signed in yet.
+
+### Decisions
+
+| Filter | Default | What it does |
+|---|---|---|
+| `tt.forYou` | on | `/`, `/foryou` and `/friends` are blocked and go to Following |
+| `tt.explore` | on | Discover, Explore, topic and channel pages, short drama and Shop are blocked; the Discover button is hidden. Search stays |
+| `tt.live` | on | `/live` is blocked. `/@name/live` opens |
+| `tt.oneVideo` | on | On an opened video: the "You may like" grid is hidden, `pinPager` holds a pager if there is one, and the address is pinned in Swift |
+| `tt.suggested` | on | Suggested accounts in Following, suggested searches in Search and under an opened video |
+| `tt.nags` | on | App dialogs, banners, the header's "Open app" and the "+" |
+| `tt.mute` | on | `quietVideos`, as on the other sites (section 19) |
+
+- **Home is `/following`**, in `Site.homeURL`. TikTok's front page is the feed being blocked, and a blocked page cannot be where blocked pages go. With `tt.forYou` off, Home in nel still opens Following; For You is one tap away on TikTok's own Home button.
+- **Following is not filtered.** It is a pager too, but of accounts the person chose, like X's Following. The other projects are split on this; a switch can be added in the file alone.
+- **Discover is blocked, not emptied** as on Instagram and X. There the page is also the way to search. On TikTok search has its own page and its own link, and Discover is only suggestions.
+- Profiles, hashtag and sound pages, search results, comments and messages are left as they are. Ads have no filter: the only place they were expected is For You.
+- **Protected routes** (`ProtectedRoutes`): sign-in (`/login`, `/signup`, `/logout`, `/passport`, `/auth`, `/oauth`, `/legal`, `/verify`, `/captcha`), settings (`/setting`, `/settings`, `/coin`, `/recharge`, `/feedback`) and messages (`/inbox`, `/messages`). Profiles start with `/@`, so these names cannot be somebody's account.
+- **`pinPager` has a second way to find a pager**: a slide at least 60% of the screen tall, under the video, with a sibling of the same size one slide away. It then holds vertical drags and hides the neighbours, as before. Still only on `reel` and `media` routes.
+- **Short links**: `vm.tiktok.com/<code>` and `vt.tiktok.com/<code>` are opened as `www.tiktok.com/t/<code>`. That the two are the same is not verified.
+- **An older build refuses a file that has a `tiktok` site** (`unknownSite`), so it stops updating and keeps the filters it has. From this build on, a site the app does not know is skipped. The alternative was a second published file for old builds, signed separately.
+
+### Not verified
+
+- Everything signed in: whether Following and messages work on the phone layout at all, what Home looks like, whether an opened video becomes a pager, whether TikTok changes the address while one swipes (if it does in Following, the address pin would reload the page there; `RedirectLimiter` stops a loop).
+- `pinPager` on TikTok's real pager. It is tested on a fixture of the same shape. Whether TikTok moves its slides on touch events, which the pin stops, or on pointer events, which it does not.
+- Whether a hidden app dialog leaves the page unable to scroll (AdGuard removes a `tux-screen-lock` style for that; a filter file cannot remove anything).
+- Whether TikTok keeps loading the hidden grid under an opened video.
+- Spanish and other languages need no labels: no TikTok rule reads text.
+
+Checked in the simulator, signed out, on 2026-12-26: Following as the start page with the app prompts, the Discover tab, the + and Suggested accounts hidden; Home sends back to Following; `/discover` is blocked with its notice; the search page shows only its field; an opened video plays muted with no sheet, no grid and, once it ends, only Watch again. Two things the first pass missed and this one fixed: the app dialogs sit in a container whose mask dims the page (`#cta-bottom-dialog`, and an unnamed parent of the sheet on an opened video, reached with `up`), and an ended video shows a carousel of other videos (`DivSwiperParent`, `DivFinishTip`).
+
+## 22. Ads between stories are skipped (2026-12-26)
+
+The user's decision: an ad between two stories is passed over by itself, to the next story, or to the previous one when the person is going back. Rule `ig.ads.stories` (filter `ig.ads`, "Hide ads", route class `stories`, behaviour `skipStoryAds` in `engine.js`). It is a new behaviour, so it needs a build; an app without it skips the rule (section 17).
+
+- **An ad is a story with an ad label on screen in the top 30%**: `Ad`, `Sponsored`, `Anuncio`, `Publicidad` or `Patrocinado`, by the exact-text test of tier 3. "Paid partnership" on an account's own story is not one of them. Neighbouring stories that are in the page but off screen do not count.
+- **Direction**: back when the last gesture, within 1.5 s before the ad, was a tap on the left third, a swipe to the right or the Previous button. Forwards otherwise, also when a story ends by itself. Several ads in a row keep the direction.
+- **How it moves on**: it clicks the page's own Next or Previous button, or else sends the events of a tap at 8% or 92% of the width, half way down. It never taps a link, a form or a field, so it cannot open the ad.
+- **Limits**: it waits until the ad stops sliding, while a finger is down, while the person writes and while a dialog is open. At most 5 tries on one ad and 8 steps in 10 s; after that the ad stays and can be passed by hand.
+- Its own click does not count as the person's for `quietVideos` (section 19).
+- **This widens limits 4 and 7 of section 17**, as `landing` does: it clicks. The validator allows it on Instagram's `stories` alone, and the labels are fixed in `engine.js`.
+- **Not done**: uBlock Origin and Brave take these ads out of the data (`json-prune` on `data.xdt_injected_story_units.ad_media_items`), so they are never drawn. That means wrapping `JSON.parse` in the page's own world, where everything the page parses would pass through nel, messages included. Section 5 keeps the engine in an isolated world and the app does not read page content.
+- Known costs: the ad is seen for a moment, and Instagram can tell that these taps are not a finger's (`isTrusted` is false).
+- **Unverified on the real site**: which labels the phone layout shows, whether it has named buttons, whether it accepts these taps, and whether its tap zones are thirds. Tested on `ig-stories.html`, and with touch events in the app tests.

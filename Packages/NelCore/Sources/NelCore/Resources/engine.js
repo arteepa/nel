@@ -282,8 +282,10 @@ window.__nel = (() => {
   // Holds a vertical pager of full-height videos on the item being watched. Does nothing unless it finds
   // at least two stacked pages, so a single post with comments below it scrolls normally. Taps, horizontal
   // drags, form controls, and anything that scrolls inside the pinned item keep working.
+  // Two kinds of pager: one that scrolls, with the video inside its pages (Instagram, X), and a stack of
+  // slides of one size that the page moves by script, with a single player apart from them (TikTok).
   function pinPager(report) {
-    let pager = null, list = null, item = null, offset = 0, start = null, lastTry = 0, reported = false;
+    let pager = null, list = null, item = null, isOther = null, offset = 0, start = null, lastTry = 0, reported = false;
     const doc = () => document.scrollingElement || document.documentElement;
     const viewTop = () => (pager === doc() ? 0 : pager.getBoundingClientRect().top);
 
@@ -317,25 +319,43 @@ window.__nel = (() => {
       for (let c = video; c.parentElement && c !== scroller; c = c.parentElement) {
         const p = c.parentElement;
         if ([...p.children].some((k) => isPage(k, c, height, snaps))) {
-          item = c; list = p; pager = scroller || p;
-          offset = item.getBoundingClientRect().top - viewTop();
-          pager.setAttribute('data-nel-lock', '');
-          addEventListener('touchstart', onStart, { capture: true, passive: true });
-          addEventListener('touchmove', onMove, { capture: true, passive: false });
-          addEventListener('wheel', onWheel, { capture: true, passive: false });
-          addEventListener('scroll', hold, { capture: true, passive: true });
-          veil();
-          if (!reported) { reported = true; report(true); }
-          return;
+          return pin(c, p, scroller || p, (k) => isPage(k, item, pager.clientHeight || innerHeight, snapsY(pager)));
+        }
+      }
+      findStack(video);
+    }
+    // A slide as tall as most of the screen, under the middle of the video, with a sibling of exactly its
+    // size one slide away. A post with comments under it has no such sibling.
+    function isSlide(k, c) {
+      if (k === c || k.matches('[role="dialog"]')) return false;
+      if (Math.abs(k.offsetHeight - c.offsetHeight) > 2 || Math.abs(k.offsetWidth - c.offsetWidth) > 2) return false;
+      return Math.abs(k.getBoundingClientRect().top - c.getBoundingClientRect().top) >= c.offsetHeight * 0.9;
+    }
+    function findStack(video) {
+      const r = video.getBoundingClientRect();
+      for (const hit of document.elementsFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1))) {
+        for (let c = hit; c.parentElement && c !== document.body; c = c.parentElement) {
+          const p = c.parentElement;
+          if (c.offsetHeight < innerHeight * 0.6 || p.matches(PROTECTED)) continue;
+          if ([...p.children].some((k) => isSlide(k, c))) return pin(c, p, p, (k) => isSlide(k, item));
         }
       }
     }
+    function pin(c, p, scroller, other) {
+      item = c; list = p; pager = scroller; isOther = other;
+      offset = item.getBoundingClientRect().top - viewTop();
+      pager.setAttribute('data-nel-lock', '');
+      addEventListener('touchstart', onStart, { capture: true, passive: true });
+      addEventListener('touchmove', onMove, { capture: true, passive: false });
+      addEventListener('wheel', onWheel, { capture: true, passive: false });
+      addEventListener('scroll', hold, { capture: true, passive: true });
+      veil();
+      if (!reported) { reported = true; report(true); }
+    }
     // Neighbours stay in the layout: removing them would keep the page's "load more" sentinel in view.
     function veil() {
-      const height = pager.clientHeight || innerHeight;
-      const snaps = snapsY(pager);
       for (const k of list.children) {
-        if (!k.hasAttribute('data-nel-veil') && isPage(k, item, height, snaps)) k.setAttribute('data-nel-veil', '');
+        if (!k.hasAttribute('data-nel-veil') && isOther(k)) k.setAttribute('data-nel-veil', '');
       }
     }
     // The page may still scroll by script (auto-advance, arrow buttons).
@@ -380,7 +400,7 @@ window.__nel = (() => {
       removeEventListener('scroll', hold, { capture: true });
       pager.removeAttribute('data-nel-lock');
       for (const k of list.children) k.removeAttribute('data-nel-veil');
-      pager = list = item = start = null;
+      pager = list = item = isOther = start = null;
     }
     return {
       poke() {
@@ -439,7 +459,7 @@ window.__nel = (() => {
     // replaces this instance with a new one that knows no click.
     const moved = () => location.pathname !== path && syncRoute(false);
     function onClick() {
-      if (moved()) return;
+      if (moved() || stepping) return; // a step past an ad is not the person's tap
       sweep();
       clickAt = performance.now();
     }
@@ -572,8 +592,141 @@ window.__nel = (() => {
     return { poke, stop: restore, count: () => (open ? 1 : 0) };
   }
 
+  // Passes over an ad between stories, in the direction the person was going (section 22). An ad is a story
+  // whose header holds one of the labels below. It uses the page's own Next or Previous button, or else a tap
+  // near that edge of the screen, never on a link or a field. If the page does not move, it gives up and the
+  // ad stays. Every story may be a new path, which restarts the behaviour, so what it remembers is in `story`.
+  const newStory = () => ({
+    start: null,          // where the finger went down; set while it is down
+    backAt: -Infinity,    // last gesture towards the previous story
+    gestureAt: -Infinity, // last gesture in either direction
+    skipAt: -Infinity,    // last step taken here
+    dir: 1, label: null, path: '', x: NaN, tries: 0, recent: [],
+  });
+  let story = newStory();
+  let stepping = false; // our own click is being dispatched: not the person's
+  function skipStoryAds(report) {
+    const LABELS = ['Ad', 'Sponsored', 'Anuncio', 'Publicidad', 'Patrocinado'];
+    const EDGE = { 1: ['Next', 'Siguiente'], '-1': ['Previous', 'Anterior'] };
+    const BUTTON = 'button, [role="button"]';
+    let timer = 0, count = 0;
+
+    // Neighbouring stories may be in the page too: only a label on screen, near the top, counts.
+    function findLabel() {
+      const rule = { match: 'span, div, a', text: LABELS };
+      for (const el of document.querySelectorAll(rule.match)) {
+        if (!isMatch(rule, el)) continue;
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+        if (r.width > 0 && r.height > 0 && x > 0 && x < innerWidth && r.top >= 0 && r.bottom < innerHeight * 0.3
+          && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return el;
+      }
+      return null;
+    }
+    // The person is writing, or has a menu open over the story.
+    function busy(label) {
+      if (story.start || document.activeElement?.matches('input, textarea, [contenteditable]')) return true;
+      return [...document.querySelectorAll('[role="dialog"]')].some((d) => !d.contains(label) && d.getBoundingClientRect().height > 0);
+    }
+    function edgeButton(dir) {
+      for (const el of document.querySelectorAll(EDGE[dir].map((l) => `[aria-label="${l}"]`).join())) {
+        const button = el.closest(BUTTON), r = button?.getBoundingClientRect();
+        if (!r || r.width === 0 || r.height === 0 || button.closest('a[href]')) continue;
+        const x = r.left + r.width / 2;
+        if (x > 0 && x < innerWidth && (x > innerWidth / 2) === (dir === 1)) return button;
+      }
+      return null;
+    }
+    // The events of a real tap, in order. As with a real one, a cancelled touch gives no click.
+    function tap(dir) {
+      const clientX = innerWidth * (dir === 1 ? 0.92 : 0.08), clientY = innerHeight / 2;
+      const el = document.elementFromPoint(clientX, clientY);
+      if (!el || el.closest('a[href], form, input, textarea, [contenteditable]')) return;
+      const base = { bubbles: true, cancelable: true, composed: true, clientX, clientY };
+      const pointer = { ...base, pointerId: 1, pointerType: 'touch', isPrimary: true };
+      let click = true;
+      const touch = (type) => {
+        if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return;
+        const at = [new Touch({ identifier: 1, target: el, clientX, clientY, pageX: clientX + scrollX, pageY: clientY + scrollY })];
+        const on = type === 'touchstart' ? at : [];
+        if (!el.dispatchEvent(new TouchEvent(type, { ...base, touches: on, targetTouches: on, changedTouches: at }))) click = false;
+      };
+      el.dispatchEvent(new PointerEvent('pointerdown', { ...pointer, buttons: 1 }));
+      touch('touchstart');
+      el.dispatchEvent(new PointerEvent('pointerup', pointer));
+      touch('touchend');
+      if (!click) return;
+      for (const type of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new MouseEvent(type, { ...base, detail: 1 }));
+    }
+    function step(dir, tries) {
+      const button = tries % 2 === 0 ? edgeButton(dir) : null; // every other try, in case the button does nothing
+      stepping = true;
+      try { if (button) button.click(); else tap(dir); } finally { stepping = false; }
+    }
+
+    function poke() {
+      const label = findLabel();
+      if (!label) { story.label = null; return; }
+      const now = performance.now();
+      const again = (ms) => { clearTimeout(timer); timer = setTimeout(poke, ms); };
+      if (label !== story.label || location.pathname !== story.path) {
+        const chained = story.skipAt > story.gestureAt && now - story.skipAt < 1500;
+        story.dir = chained ? story.dir : now - story.backAt < 1500 ? -1 : 1;
+        Object.assign(story, { label, path: location.pathname, x: NaN, tries: 0 });
+      }
+      // Still sliding in.
+      const x = label.getBoundingClientRect().left;
+      if (x !== story.x) { story.x = x; return again(120); }
+      if (story.tries >= 5 || busy(label)) return;
+      const rest = story.skipAt + (story.tries ? 900 : 500) - now;
+      if (rest > 0) return again(rest + 10);
+      // Whatever goes wrong, it cannot run through the stories by itself.
+      story.recent = story.recent.filter((t) => now - t < 10000);
+      if (story.recent.length >= 8) { story.tries = 5; return report(false); }
+      story.recent.push(now);
+      story.skipAt = now;
+      step(story.dir, story.tries++);
+      count++;
+      if (story.tries === 5) report(false);
+      again(910);
+    }
+
+    function gesture(dir) {
+      story.gestureAt = performance.now();
+      story.backAt = dir < 0 ? story.gestureAt : -Infinity;
+    }
+    // A tap on the left third goes back; so does a swipe to the right.
+    const side = (x) => (x < innerWidth / 3 ? -1 : 1);
+    function onTouch(e) {
+      if (stepping) return;
+      if (e.type === 'touchstart') { story.start = e.touches.length === 1 ? e.touches[0].clientX : null; return; }
+      const from = story.start;
+      story.start = null;
+      if (e.type !== 'touchend' || from === null) return;
+      const dx = e.changedTouches[0].clientX - from;
+      gesture(Math.abs(dx) > 30 ? -Math.sign(dx) : side(from));
+    }
+    function onClick(e) {
+      if (stepping) return;
+      const name = e.target instanceof Element && e.target.closest(BUTTON);
+      const says = (dir) => !!name && EDGE[dir].some((l) => name.matches(`[aria-label="${l}"]`) || name.querySelector(`[aria-label="${l}"]`));
+      gesture(says(-1) ? -1 : says(1) ? 1 : side(e.clientX));
+    }
+    const TOUCH = ['touchstart', 'touchend', 'touchcancel'];
+    for (const type of TOUCH) addEventListener(type, onTouch, { capture: true, passive: true });
+    addEventListener('click', onClick, { capture: true, passive: true });
+    return {
+      poke,
+      stop() {
+        clearTimeout(timer);
+        for (const type of TOUCH) removeEventListener(type, onTouch, { capture: true });
+        removeEventListener('click', onClick, { capture: true });
+      },
+      count: () => count,
+    };
+  }
+
   // The only behaviours there are; rules ask for one by name. Keep in step with `Engine.behaviors` in Swift.
-  const BEHAVIORS = { pinPager: (ctx) => pinPager(ctx.report), preferFollowing, quietVideos: () => quietVideos(), landing };
+  const BEHAVIORS = { pinPager: (ctx) => pinPager(ctx.report), preferFollowing, quietVideos: () => quietVideos(), landing, skipStoryAds: (ctx) => skipStoryAds(ctx.report) };
 
   // ---- Routes ----
 
@@ -594,6 +747,7 @@ window.__nel = (() => {
     cls = route ? route.cls : 'other';
     blocked = !!(route && route.blockedBy && enabled.has(route.blockedBy));
     if (!CARRY_SOUND.includes(cls)) soundCarried = false;
+    if (cls !== 'stories') story = newStory();
     if (!samePath || !blocked) lifted = false;
     if (!samePath) {
       watchdogOff = false;
@@ -647,8 +801,8 @@ window.__nel = (() => {
       return;
     }
     if (paused || blocked || watchdogOff || mainHeight() >= MIN_MAIN_HEIGHT) return;
-    // An emptied explore grid is the point, as long as its search box is still on screen.
-    if (cls === 'explore' && [...document.querySelectorAll('input')].some((el) => el.getBoundingClientRect().height > 0)) return;
+    // An emptied explore grid or search page is the point, as long as its search box is still on screen.
+    if (['explore', 'search'].includes(cls) && [...document.querySelectorAll('input')].some((el) => el.getBoundingClientRect().height > 0)) return;
     // Only our doing if the page has content without us.
     setAttr('data-nel-paused', '');
     const ours = mainHeight() >= MIN_MAIN_HEIGHT;

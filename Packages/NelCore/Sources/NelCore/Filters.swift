@@ -23,6 +23,14 @@ public extension FilterID {
     static let xImmersive = FilterID(rawValue: "x.immersive")
     static let xNags = FilterID(rawValue: "x.nags")
     static let xMute = FilterID(rawValue: "x.mute")
+
+    static let ttForYou = FilterID(rawValue: "tt.forYou")
+    static let ttExplore = FilterID(rawValue: "tt.explore")
+    static let ttLive = FilterID(rawValue: "tt.live")
+    static let ttOneVideo = FilterID(rawValue: "tt.oneVideo")
+    static let ttSuggested = FilterID(rawValue: "tt.suggested")
+    static let ttNags = FilterID(rawValue: "tt.nags")
+    static let ttMute = FilterID(rawValue: "tt.mute")
 }
 
 public struct FilterInfo: Identifiable, Equatable, Sendable {

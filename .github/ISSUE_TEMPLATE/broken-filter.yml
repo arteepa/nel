@@ -10,7 +10,7 @@ body:
     id: site
     attributes:
       label: Site
-      options: [Instagram, X]
+      options: [Instagram, X, TikTok]
     validations:
       required: true
   - type: input
@@ -54,7 +54,7 @@ body:
     id: language
     attributes:
       label: Language of the site
-      description: The language Instagram or X shows you. Some filters depend on it.
+      description: The language Instagram, X or TikTok shows you. Some filters depend on it.
       placeholder: English
     validations:
       required: true

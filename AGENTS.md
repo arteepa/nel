@@ -1,6 +1,6 @@
 # nel
 
-iPhone app (iOS 18+) that shows Instagram and X mobile web in a `WKWebView` and hides endless-feed surfaces. Visible name: nel. Target, scheme and Swift names: Nel. The interface is always dark; the sites follow the iPhone's light or dark setting. Public repository: never commit personal data, team IDs, device IDs, or content from a signed-in page.
+iPhone app (iOS 18+) that shows Instagram, X and TikTok mobile web in a `WKWebView` and hides endless-feed surfaces. Visible name: nel. Target, scheme and Swift names: Nel. The interface is always dark; the sites follow the iPhone's light or dark setting. Public repository: never commit personal data, team IDs, device IDs, or content from a signed-in page.
 
 - `project.yml` is the source of truth; run `xcodegen generate` after changing it or adding files. `Nel.xcodeproj` is generated and ignored.
 - Signing lives in `Config/Local.xcconfig` (ignored). Do not change the bundle ID or `Site.dataStoreID`: that signs users out.

@@ -45,6 +45,7 @@ final class ToolTests: XCTestCase {
         #"""
         { "format": 1, "version": \#(version), "sites": {
           "instagram": { "filters": [], "routes": [], "rules": [] },
+          "tiktok": { "filters": [], "routes": [], "rules": [] },
           "x": { "filters": [{ "id": "t.f", "default": true, "title": { "en": "T", "es": "T" }, "detail": { \#(detail) } }],
                  "routes": [{ "pattern": "^/a", "cls": "post" }], "rules": [{ "id": "t.r", "filter": "t.f", "on": "*", \#(rule) }] } } }
 
@@ -83,7 +84,7 @@ final class ToolTests: XCTestCase {
         r = run("lint", try write(file(rule: #""css": [".promo"]"#)))
         XCTAssertEqual(r.code, 0); XCTAssertEqual(r.err.count, 1)
         r = run("lint", try write(#"{ "format": 1, "version": 1, "sites": {} }"#))
-        XCTAssertEqual(r.code, 1); XCTAssertEqual(r.err, ["error: site \"instagram\" is missing", "error: site \"x\" is missing"])
+        XCTAssertEqual(r.code, 1); XCTAssertEqual(r.err, ["error: site \"instagram\" is missing", "error: site \"x\" is missing", "error: site \"tiktok\" is missing"])
     }
 
     func testLintAgainstAnOlderFile() throws {
@@ -108,7 +109,9 @@ final class ToolTests: XCTestCase {
             XCTAssertEqual(Lint.generatedClasses(in: s).count, 1, s)
         }
         for s in [".promo", ".x", ".x1", ".col2", ".h1", ".section-2", ".item3", ".web3site", ".mp4", ".top10", "._private", ".r-title", ".css-grid", ".xlarge",
-                  "a[href=\"/.x1ab2c\"]", "[data-testid=\"UserCell\"]", "article:has(a[href^=\"/i/connect_people\"])"] {
+                  "a[href=\"/.x1ab2c\"]", "[data-testid=\"UserCell\"]", "article:has(a[href^=\"/i/connect_people\"])",
+                  // TikTok: matches the readable part of a class name.
+                  "[class*=\"DivTabContainer\"]", "[class*=\"DivGuessSearchTitle\"] ~ div [class*=\"DivSearchSuggestWrapper\"]"] {
             XCTAssertEqual(Lint.generatedClasses(in: s), [], s)
         }
         for rule in Site.allCases.flatMap(FilterSet.bundled.rules(for:)) {

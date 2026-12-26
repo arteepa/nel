@@ -8,6 +8,8 @@ final class SettingsAndBridgeTests: XCTestCase {
         XCTAssertEqual(Site.owning(host: "Mobile.Twitter.com"), .x)
         XCTAssertEqual(Site.owning(host: "instagram.com"), .instagram)
         XCTAssertNil(Site.owning(host: "l.instagram.com"))
+        for host in ["www.tiktok.com", "tiktok.com", "M.TikTok.com"] { XCTAssertEqual(Site.owning(host: host), .tiktok, host) }
+        XCTAssertNil(Site.owning(host: "tiktok.com.evil.example"))
         for site in Site.allCases { XCTAssertTrue(site.appHosts.contains(site.homeURL.host()!)) }
     }
 
@@ -21,6 +23,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         store.onChange = { changes.append($0) }
         XCTAssertEqual(store.enabled(for: .x).count, 7)
         XCTAssertEqual(store.enabled(for: .instagram).count, 7)
+        XCTAssertEqual(store.enabled(for: .tiktok).count, 7)
 
         XCTAssertFalse(store.isEnabled(.igFollowingFeed), "Following has no stories, so Instagram opens on its normal Home (the user's decision, 2026-12-24)")
 
@@ -46,6 +49,7 @@ final class SettingsAndBridgeTests: XCTestCase {
         XCTAssertEqual(json["enabled"] as? [String], ["x.explore", "x.nags"])
         XCTAssertEqual(json["home"] as? String, "/home")
         XCTAssertEqual(BridgeConfig(site: .instagram, enabled: [], debug: false).home, "/")
+        XCTAssertEqual(BridgeConfig(site: .tiktok, enabled: [], debug: false).home, "/following")
         let explore = try XCTUnwrap((json["routes"] as? [[String: Any]])?.first { $0["blockedBy"] != nil && $0["cls"] as? String == "explore" })
         XCTAssertEqual(explore["blockedBy"] as? String, "x.explore")
         XCTAssertNotNil(explore["pattern"] as? String)
