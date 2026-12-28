@@ -645,6 +645,7 @@ Seen with a scratch tool outside the repository: a plain web view with an iPhone
 - **`pinPager` has a second way to find a pager**: a slide at least 60% of the screen tall, under the video, with a sibling of the same size one slide away. It then holds vertical drags and hides the neighbours, as before. Still only on `reel` and `media` routes.
 - **Short links**: `vm.tiktok.com/<code>` and `vt.tiktok.com/<code>` are opened as `www.tiktok.com/t/<code>`. That the two are the same is not verified.
 - **An older build refuses a file that has a `tiktok` site** (`unknownSite`), so it stops updating and keeps the filters it has. From this build on, a site the app does not know is skipped. The alternative was a second published file for old builds, signed separately.
+- **The page ends above the home indicator** (2026-12-27), on TikTok only: its tab bar sits at the very bottom without leaving room for it. The strip below is black, like the rest of the app's interface.
 
 ### Not verified
 
