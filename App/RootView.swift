@@ -12,9 +12,8 @@ struct RootView: View {
     var body: some View {
         @Bindable var session = session
         ZStack(alignment: .top) {
-            // The keyboard shrinks the page. Left at full height, WebKit scrolls it up and a chat's header is lost.
             WebViewContainer(webView: session.webView)
-                .ignoresSafeArea(.container, edges: pageEdges)
+                .ignoresSafeArea(pageRegions, edges: pageEdges)
                 .accessibilityHidden(session.failure != nil)
             if let failure = session.failure {
                 FailureView(failure: failure, site: session.site, retry: session.retry) {
@@ -56,6 +55,13 @@ struct RootView: View {
     /// TikTok puts its tab bar at the very bottom, under the home indicator, so its page ends above it.
     private var pageEdges: Edge.Set {
         session.site == .tiktok ? .horizontal : [.bottom, .horizontal]
+    }
+
+    /// The keyboard shrinks the page. Left at full height, WebKit scrolls it up and a chat's header is lost.
+    /// A story keeps its height when the page shrinks, which puts its reply field under the keyboard, so there
+    /// the page stays at full height and WebKit scrolls the field into view.
+    private var pageRegions: SafeAreaRegions {
+        session.diagnostics.route == .stories ? .all : .container
     }
 
     private func start() {
