@@ -331,7 +331,7 @@ Parallel-build hygiene: each implementer uses only its own `--scratch-path` / `-
 ## 10. Deferred, kept open
 
 - **Other platforms**: add a `Site` case, a route table and one `<site>.js`; nothing else is site-specific.
-- **Screen Time locking**: a separate target later (needs the FamilyControls entitlement); no hook needed now.
+- **Screen Time locking**: done in section 23.
 - **App Store**: no private API is used; bundle id and name are placeholders; a privacy manifest and review of each site's terms would be needed first.
 - **Network-level blocking** with `WKContentRuleList`, pull-to-refresh, downloads, third-party SSO.
 
@@ -670,3 +670,22 @@ The user's decision: an ad between two stories is passed over by itself, to the 
 - **Not done**: uBlock Origin and Brave take these ads out of the data (`json-prune` on `data.xdt_injected_story_units.ad_media_items`), so they are never drawn. That means wrapping `JSON.parse` in the page's own world, where everything the page parses would pass through nel, messages included. Section 5 keeps the engine in an isolated world and the app does not read page content.
 - Known costs: the ad is seen for a moment, and Instagram can tell that these taps are not a finger's (`isTrusted` is false).
 - **Unverified on the real site**: which labels the phone layout shows, whether it has named buttons, whether it accepts these taps, and whether its tap zones are thirds. Tested on `ig-stories.html`, and with touch events in the app tests.
+
+## 23. Blocking the real apps (2026-12-27)
+
+The user's decision: opening the real Instagram, X or TikTok app shows a block screen whose main button opens nel on that site.
+
+- **A target of its own, `NelLock`**: `Nel` plus `Lock/`, compiled with `APP_LOCK`. Family Controls needs a paid Apple team, and `Nel` must keep installing with a free one (section 16) and with SideStore. The release and the CI build only `Nel`. Both use the same bundle ID, so one replaces the other.
+- **iOS 26.5 or later.** The button needs `ShieldActionResponse.openParentalControlsApp`, new in 26.5 [V: SDK header]. Before it, an extension had no supported way to open its app. `Nel` stays on iOS 18.
+- **Two extensions**: `NelShieldScreen` writes the texts and colours, `NelShieldButtons` answers the buttons. They share an app group with nel, `group.<bundle ID>`.
+- **Choosing the apps**: iOS does not let an app name another one, so the person picks the app for each site in the system picker. nel stores opaque tokens and never learns which app was chosen. An app belongs to one site; the last choice wins.
+- **The picker is attached to the whole form, once.** On the `Section`, SwiftUI repeated it for every row and the copies closed each other: on the iPhone it opened and shut in under a second (2026-12-28).
+- **Which site**: the button extension finds the token's site and leaves it in the app group (`SiteHandoff`). nel takes it once, when it becomes active, if it is under 30 s old. It switches site as `OpenSiteIntent` does, without reloading the page.
+- **An app token with no known site** still opens nel, on the site it was showing.
+- **Only apps are blocked, never web domains**: a blocked domain could also block the pages inside nel.
+- **To unblock**: the switch in Settings, which keeps the choices. The block screen has no "open anyway".
+- **Checked in the simulator**: the Settings section, refusing the permission, and switching site from a request in the app group (cold start, from the background, and an old one that is ignored).
+- **Signing**: a free team that becomes paid keeps its team ID, so `NelLock` installs over `Nel` and the logins stay. With another team, iOS refuses the update: the old app has to be deleted and the logins are lost.
+- **Look of the block screen** (seen on the iPhone, iOS 27.3): iOS draws its own dark grey over our background, so the logo has no background of its own. The glass button only keeps pure black text; other dark colours come out pale or white, also with a plain `UIButton` in the simulator. A long button label wraps to the left, so it is "Open in nel": the title already names the site.
+- **Checked on the iPhone (2026-12-28)**: the app picker and the block screen, with Instagram.
+- **Unverified**: that the button opens nel on the right site, and that nel's own pages still load while the apps are blocked.

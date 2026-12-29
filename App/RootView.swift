@@ -47,6 +47,7 @@ struct RootView: View {
         .onChange(of: model.selected) { model.current.activate() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            openRequestedSite()
             model.current.activate()
             Task { await model.checkFilters() }
         }
@@ -65,7 +66,17 @@ struct RootView: View {
             return model.open(target.url, on: target.site)
         }
         #endif
+        openRequestedSite()
         model.current.activate()
+    }
+
+    /// Shows the site whose block screen opened nel, if one did.
+    private func openRequestedSite() {
+        #if APP_LOCK
+        guard let site = AppLock.shared.takeRequestedSite() else { return }
+        showsSettings = false
+        model.select(site)
+        #endif
     }
 }
 

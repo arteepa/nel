@@ -18,8 +18,8 @@ settings:
 packages:
   NelCore:
     path: Packages/NelCore
-targets:
-  Nel:
+targetTemplates:
+  App:
     type: application
     platform: iOS
     sources:
@@ -39,6 +39,76 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Lets a site use the camera when you take a photo or video to post or send."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lets a site use the microphone when you record a video or voice message."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lets you save images from a page to your photo library."
+  # The parts of the block screen, which iOS runs outside the app.
+  ShieldExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.5"
+    dependencies:
+      - package: NelCore
+    info:
+      path: Lock/Generated/${target_name}.plist
+      properties: &lockInfo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: nel
+        NelAppGroup: group.$(APP_BUNDLE_ID)
+    entitlements: &lockEntitlements
+      path: Lock/Generated/${target_name}.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.$(APP_BUNDLE_ID)
+targets:
+  Nel:
+    templates: [App]
+  # nel plus the block screen on the real apps. Apart from Nel because Family Controls needs a paid Apple team,
+  # and Nel must keep installing with a free one.
+  NelLock:
+    templates: [App]
+    deploymentTarget: "26.5"
+    sources:
+      - Lock/App
+      - Lock/Shared
+    dependencies:
+      - target: NelShieldScreen
+      - target: NelShieldButtons
+    info:
+      path: Lock/Generated/NelLock.plist
+      properties: *lockInfo
+    entitlements: *lockEntitlements
+    settings:
+      base:
+        PRODUCT_MODULE_NAME: Nel
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) APP_LOCK
+  NelShieldScreen:
+    templates: [ShieldExtension]
+    sources:
+      - Lock/ShieldScreen
+      - Lock/Shared
+    info:
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldScreen
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).shieldscreen
+        PRODUCT_MODULE_NAME: NelShieldScreenExtension
+  NelShieldButtons:
+    templates: [ShieldExtension]
+    sources:
+      - Lock/ShieldButtons
+      - Lock/Shared
+    info:
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldButtons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).shieldbuttons
+        PRODUCT_MODULE_NAME: NelShieldButtonsExtension
   NelAppTests:
     type: bundle.unit-test
     platform: iOS
@@ -63,3 +133,9 @@ schemes:
       config: Debug
       targets:
         - NelAppTests
+  NelLock:
+    build:
+      targets:
+        NelLock: all
+    run:
+      config: Debug

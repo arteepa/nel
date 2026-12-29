@@ -75,6 +75,12 @@ open Nel.xcodeproj
 
 Choose your iPhone and press Run. With a free Apple account the app stops opening after 7 days, and you have to install it again.
 
+### Block the real apps
+
+The scheme `NelLock` builds nel with one more section in Settings: it blocks the real apps, and the block screen has a button that opens the same site in nel. It needs iOS 26.5 and a paid Apple Developer account, because Apple does not give the Family Controls permission to free ones. That is why the `nel.ipa` in the releases does not have it.
+
+You choose the apps in Apple's own list. nel gets a code for each one, not its name, and keeps it on the iPhone.
+
 ## Test it
 
 No account is needed: the tests use small hand-written pages.
@@ -90,6 +96,7 @@ The app's own tests run in the simulator from Xcode (scheme `Nel`).
 | Path | What it holds |
 |---|---|
 | `App/` | The iPhone app (SwiftUI and `WKWebView`) |
+| `Lock/` | Blocking the real apps, only in the `NelLock` target |
 | `Packages/NelCore/` | Navigation rules, settings, filter updates and the `nel-filters` command |
 | `Packages/NelCore/Sources/NelCore/Resources/` | The filters (`filters.json`) and the engine that runs them (`engine.js`) |
 | `docs/PLAN.md` | Design, limits and what has been checked on the real sites |
