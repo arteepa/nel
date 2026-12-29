@@ -70,14 +70,6 @@ final class AppModel {
         session(for: site).open(url)
     }
 
-    /// Opens the link in pasted text, or says there is none.
-    func openPasted(_ text: String) {
-        guard let target = SiteLinks.target(in: text) else {
-            return current.showToast(L10n.string("toast.noLink"))
-        }
-        open(target.url, on: target.site)
-    }
-
     // MARK: - Filters
 
     /// The set in use. An open page may still run the one before it, until its next full load.
