@@ -18,6 +18,15 @@ window.__nel = (() => {
   const STATS_EVERY_MS = 3000;
   const UNMUTE_MS = 1000;
   const MIN_VIDEO_PX = 40;
+  const FEED_WAIT_MS = 500;      // between two requests for more posts
+  const FEED_MAX_IDLE = 10;      // requests in a row that brought nothing
+  const FEED_MAX_HIDDEN = 12;    // batches in a row with only hidden posts
+  const GONE = 'display: none !important';
+  // Instagram measures its posts to place the rest and to drop the ones far away. One without a box is never
+  // measured, so a hidden post keeps a box of one pixel (section 24).
+  const COLLAPSED = 'visibility: hidden !important; height: 1px !important; min-height: 0 !important; '
+    + 'margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden !important';
+  const FEED_ITEM = ':is(article, div:has(> article) > *)';
   const CARRY_SOUND = ['stories']; // one unmute lasts while these pages follow one another
 
   const packs = {};
@@ -134,16 +143,23 @@ window.__nel = (() => {
     insert(`:is(${live}, ${live} *)[data-nel-lock] { overflow-y: hidden !important }`);
     insert(`${live} [data-nel-veil] { visibility: hidden !important }`);
     const { rules } = packs[config.site];
+    const measured = config.site === 'instagram';
     for (const filter of new Set(rules.map((r) => r.filter))) {
-      insert(`${scope({ filter, on: '*' })} [data-nel-hide~="${filter}"] { display: none !important }`);
+      const mark = `${scope({ filter, on: '*' })} [data-nel-hide~="${filter}"]`;
+      insert(`${mark}${measured ? `:not(${FEED_ITEM})` : ''} { ${GONE} }`);
+      if (measured) insert(`${mark}${FEED_ITEM} { ${COLLAPSED} }`);
     }
+    // Instagram corrects the scroll position itself. With posts of one pixel WebKit's own correction comes on
+    // top of that, and the page goes back in a loop.
+    if (measured) insert(`${live}[data-nel-r="home"] main { overflow-anchor: none !important }`);
     for (const rule of rules) {
       const add = (list, prefix, body) => {
-        for (const { full } of parse(list)) {
-          try { insert(`${prefix} ${full} { ${body} }`); } catch (_) { trip('ruleError', rule.id); }
+        for (const { full, subject } of parse(list)) {
+          const style = body === GONE && measured && /^article(?![\w-])/i.test(subject) ? COLLAPSED : body;
+          try { insert(`${prefix} ${full} { ${style} }`); } catch (_) { trip('ruleError', rule.id); }
         }
       };
-      for (const s of rule.css || []) add(s, scope(rule), 'display: none !important');
+      for (const s of rule.css || []) add(s, scope(rule), GONE);
       for (const s of rule.curtain || []) add(s, `${scope(rule)}[data-nel-curtain~="${rule.filter}"]`, 'visibility: hidden !important');
     }
   }
@@ -784,6 +800,30 @@ window.__nel = (() => {
     pokeBehaviors();
   }
 
+  // ---- Feed ----
+
+  // Instagram asks for more posts only when the page scrolls. When most of a batch is hidden there is nothing to
+  // scroll, and its spinner turns for good. Tells the page it scrolled, without moving it, while less than a
+  // screen of posts is left below. Gives up when nothing comes; a real scroll starts the count again.
+  const newFeed = () => ({ y: scrollY, count: 0, shown: null, askedAt: -Infinity, idle: 0, hidden: 0 });
+  let feed = null;
+  function keepFeedLoading() {
+    if (config.site !== 'instagram' || cls !== 'home' || paused || blocked) { feed = null; return; }
+    const posts = [...document.querySelectorAll('main article')];
+    const shown = posts.filter((el) => el.offsetHeight > 1);
+    if (!feed || Math.abs(scrollY - feed.y) > 1) feed = { ...newFeed(), askedAt: feed ? feed.askedAt : -Infinity };
+    if (shown.length === posts.length) return; // nothing hidden: the page manages by itself
+    const last = shown[shown.length - 1] || null;
+    if (last && last.getBoundingClientRect().bottom > innerHeight * 2) { feed = newFeed(); return; }
+    if (posts.length !== feed.count) { feed.count = posts.length; feed.idle = 0; feed.hidden++; }
+    if (last !== feed.shown) { feed.shown = last; feed.hidden = 0; }
+    const now = performance.now();
+    if (now - feed.askedAt < FEED_WAIT_MS || feed.idle >= FEED_MAX_IDLE || feed.hidden > FEED_MAX_HIDDEN) return;
+    feed.askedAt = now;
+    feed.idle++;
+    document.dispatchEvent(new Event('scroll', { bubbles: true }));
+  }
+
   // ---- Watchdog ----
 
   function mainHeight() {
@@ -873,6 +913,7 @@ window.__nel = (() => {
     ensureState();
     syncRoute(false);
     pokeBehaviors();
+    keepFeedLoading();
     sendStats();
   }
 

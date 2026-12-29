@@ -29,7 +29,7 @@ final class FilterSetTests: XCTestCase {
 
         let all = file.sites.values
         let ruleIDs = all.flatMap(\.rules).map(\.id), filterIDs = all.flatMap(\.filters).map(\.id)
-        XCTAssertEqual(ruleIDs.count, 32)
+        XCTAssertEqual(ruleIDs.count, 35)
         XCTAssertEqual(filterIDs.count, 22)
         XCTAssertEqual(Set(ruleIDs).count, ruleIDs.count)
         XCTAssertEqual(Set(filterIDs).count, filterIDs.count)

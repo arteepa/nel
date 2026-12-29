@@ -690,3 +690,20 @@ The user's decision: opening the real Instagram, X or TikTok app shows a block s
 - **Look of the block screen** (seen on the iPhone, iOS 27.3): iOS draws its own dark grey over our background, so the logo has no background of its own. The glass button only keeps pure black text; other dark colours come out pale or white, also with a plain `UIButton` in the simulator. A long button label wraps to the left, so it is "Open in nel": the title already names the site.
 - **Checked on the iPhone (2026-12-28)**: the app picker and the block screen, with Instagram.
 - **Unverified**: that the button opens nel on the right site, and that nel's own pages still load while the apps are blocked.
+
+## 24. Instagram's Home stopped loading (2026-12-29)
+
+The user's report: Home sometimes stayed empty, moved about, or showed its spinner for a long time. Measured signed in, in the simulator, with a temporary probe that recorded heights, counts and times only (removed afterwards). Two causes, both from hiding whole posts, and both fixed in `engine.js`, with a third found while checking:
+
+- **The spinner never ended.** Instagram asks for more posts only when the page scrolls. In one load the first batch was three posts and all three were hidden: nothing was left to scroll, so nothing asked for the next batch. Now, on Home, with a post hidden and less than a screen of posts left below, `keepFeedLoading` sends the page a `scroll` event. It does not move the page. It waits at least 0.5 s between two (Instagram ignores some), and stops after 10 that bring nothing or 12 batches with only hidden posts; a real scroll starts the count again.
+- **Things moved, with large gaps.** Instagram measures each post to place the others and to drop the ones far away. With `display: none` a post has no box: 25 stayed in the page at once, against 6 to 16 with a box, and the page's height jumped by thousands of pixels. On Instagram a hidden `article` now keeps an invisible box of one pixel. The other sites, and anything that is not an `article`, still use `display: none`.
+
+- **The page went back in a loop while scrolling.** WebKit now keeps the scroll position by itself (`overflow-anchor`), and so does Instagram. With posts of one pixel the two add up: each group dropped above moved the page back by its height, about 750 pixels, and the feed did not get past a point. On Home nel turns off WebKit's own (`overflow-anchor: none` on `main`).
+
+What Home hides was also widened, at the user's request, from a sample of 200 posts:
+
+- **Posts by accounts not followed** have a Follow button in the header, reposted by a friend or not. They were already hidden by "Suggested for you"; `ig.suggested.notFollowed` does not depend on that label. The repost bubble is not used: accounts the person follows have it too, and never with a Follow button.
+- **Ads** all link to `facebook.com/ads/`, in any language: `ig.ads.link`.
+- **The row "Suggestions for you"** is a plain `div` between the posts, so `up` did not find it. `ig.suggested.block`. Instagram did not show the row again after the change, so this one is tested on the fixture alone.
+
+The event is not a finger's (`isTrusted` is false), like the taps of section 22. Tests: `InstagramFeedTests`, on `ig-feed.html`.

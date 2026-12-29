@@ -231,7 +231,7 @@ import WebKit
         let page = try await Page("ig-home", at: Self.ig + "/")
         try await page.run("""
         window.seen = [];
-        new MutationObserver(() => { const e = document.getElementById('late'); if (e) seen.push(e.checkVisibility()); })
+        new MutationObserver(() => { const e = document.getElementById('late'); if (e) seen.push(e.checkVisibility({ visibilityProperty: true })); })
           .observe(document, { childList: true, subtree: true });
         document.getElementById('feed').insertAdjacentHTML('beforeend', '<article id="late"><span>Suggested posts</span></article>');
         """)
