@@ -76,7 +76,8 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         }
         webView.navigationDelegate = self
         webView.loadHTMLString(try String(contentsOf: file, encoding: .utf8), baseURL: base)
-        guard await eventually(10, { try await self.js("document.readyState === 'complete' && !!document.querySelector('main')") }) else {
+        // TikTok has no <main>.
+        guard await eventually(10, { try await self.js("document.readyState === 'complete' && !!document.querySelector('main, #app')") }) else {
             throw HarnessError.notReady
         }
     }

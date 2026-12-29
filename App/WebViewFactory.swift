@@ -21,7 +21,7 @@ enum WebViewFactory {
         if let script { configuration.userContentController.addUserScript(script) }
 
         // X sends the default web view to Safari, so there it gets Mobile Safari's suffix (the user's
-        // decision, 2026-12-23). Instagram keeps WebKit's default.
+        // decision, 2026-12-23). The other sites keep WebKit's default.
         if site == .x { configuration.applicationNameForUserAgent = safariSuffix }
         let webView = SiteWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true
@@ -53,9 +53,9 @@ enum WebViewFactory {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("Not used") }
 
-        /// The view ends where the keyboard starts, so a finger below it is on the keyboard.
+        /// In stories the view goes on behind the keyboard, so its own edge does not tell where the keyboard starts.
         @objc private func dragged(_ pan: UIPanGestureRecognizer) {
-            guard pan.state == .changed, pan.location(in: self).y > bounds.maxY, pan.translation(in: self).y > 80 else { return }
+            guard pan.state == .changed, pan.location(in: self).y > keyboardLayoutGuide.layoutFrame.minY, pan.translation(in: self).y > 80 else { return }
             endEditing(true)
         }
 

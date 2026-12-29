@@ -42,7 +42,7 @@ enum Lint {
     }
 
     /// Class names such as ".x1ab2c", "._a9zs" and ".css-175oi2r", in class selectors and `[class…="…"]`.
-    /// Looks for the forms the two sites use, and lets anything that reads as a word with a number through.
+    /// Looks for the forms Instagram and X use (TikTok puts a readable name after its hash, which rules match with `[class*=…]`), and lets anything that reads as a word with a number through.
     static func generatedClasses(in selector: String) -> [String] {
         let inAttributes = selector.matches(of: #/\[\s*class\s*[~|^$*]?=\s*["']?([^"'\]]*)/#).flatMap { $0.1.split(separator: " ") }
         let bare = selector.replacing(#/"[^"]*"|'[^']*'/#, with: "").matches(of: #/\.([A-Za-z_-][\w-]*)/#).map(\.1)

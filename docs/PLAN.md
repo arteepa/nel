@@ -331,7 +331,7 @@ Parallel-build hygiene: each implementer uses only its own `--scratch-path` / `-
 ## 10. Deferred, kept open
 
 - **Other platforms**: add a `Site` case, a route table and one `<site>.js`; nothing else is site-specific.
-- **Screen Time locking**: a separate target later (needs the FamilyControls entitlement); no hook needed now.
+- **Screen Time locking**: done in section 23.
 - **App Store**: no private API is used; bundle id and name are placeholders; a privacy manifest and review of each site's terms would be needed first.
 - **Network-level blocking** with `WKContentRuleList`, pull-to-refresh, downloads, third-party SSO.
 
@@ -410,6 +410,7 @@ Seen once, not reproduced: X's profile header sat partway down the page after sc
 - **X sent the app to Safari when signed out.** Its page code runs an in-app browser check for signed-out visitors that goes beyond the user agent, and skips it on its sign-in paths. nel does not try to pass the check: the first time X asks for Safari, it opens `/i/flow/login`; if X asks again, the "won't open" screen appears.
 - **Keyboard**: the floating field bar covered Instagram's message field, so the web view no longer shows it. Dragging down onto the keyboard closes it instead (`SiteWebView`).
 - **Chat header**: the page now shrinks when the keyboard opens (no `.ignoresSafeArea(.keyboard)`). At full height WebKit scrolled the whole page up and Instagram's chat header left the screen.
+- **Reply to a story** (2026-12-28): stories are the exception and keep the full height. A story does not get shorter with the page, so in the shrunken page its top was cut off and the reply field sat under the keyboard. At full height WebKit scrolls the field into view, as in Safari. Reproduced and checked in the simulator with a hand-written page.
 - Installed with a free personal team (set in `Config/Local.xcconfig`); the profile lasts 7 days.
 - **Instagram opens on its normal Home**: `ig.followingFeed` is now off by default (the user's decision), because `/?variant=following` has no stories. The toggle stays in Settings.
 - **Instagram ads**: there was no such filter. `ig.ads` hides a post in Home whose label is exactly "Ad" (or the other listed words). Checked signed in, in the simulator, English interface: 3 ads hidden in a short scroll, stories visible. Spanish labels are guesses; ads inside stories are not covered.
@@ -433,7 +434,7 @@ Data only, never downloaded JavaScript. The script runs inside signed-in pages: 
 | `preferFollowing` on X | `x.js` | Code in the app, moved into the engine. It clicks, and a click described by a remote file could like or follow |
 | Guards, watchdog, hosts, navigation policy, user agent | engine and Swift | Never from the file |
 
-Not fixable this way: anything that needs new behaviour (ads inside stories, a new site). Those need a new build.
+Not fixable this way: anything that needs new behaviour (ads inside stories, since added in section 22, or a new site). Those need a new build.
 
 ### File format
 
@@ -595,3 +596,114 @@ The user's decision. Signed out, Instagram's front page shows a large "Open Inst
 - Labels are read with the same exact-text test as tier 3. They are fixed in `engine.js`, like the styles it writes: the filter file only names the behaviour, and the validator allows it on Instagram's `home` alone. An app without this behaviour skips the rule (section 17).
 - **This also widens limit 4 and limit 7 of section 17**: `landing` writes styles and clicks once. A file still cannot describe either; it can only switch this one fixed behaviour on, on that one route.
 - Seen signed out on iOS in the simulator, English interface. The Spanish labels ("Abrir Instagram", "Iniciar sesión", "Entrar") are guesses. Fixture: `ig-landing.html`.
+
+## 21. TikTok (2026-12-25)
+
+A third site, `Site.tiktok`, on `www.tiktok.com` as it is served to an iPhone. It needed a build (section 17): hosts, home page, data store and protected routes are fixed in the app.
+
+### What others block
+
+Looked at on 2026-12-25: three desktop extensions with public source (TikTok Feed Blocker, Sieve, FocusLayer), a few smaller ones, the App Store listings of iOS wrappers and Safari extensions (Dull, Scrollout, ScrollGuard, OpenClip), and AdGuard's mobile annoyance list.
+
+- Nearly all block For You. Most block or offer Explore and LIVE.
+- Following is split: some make it the safe home (Dull, Scrollout, Not for You), some can hide it too.
+- Occasional switches: Friends, Shop, suggested accounts, comments, counts.
+- Left alone: profiles, a video opened by its link, search, messages, upload.
+- Nobody was found handling, on the phone layout, the grid under an opened video, swiping on to the next video, or suggested searches.
+- **The desktop selectors do not apply.** An iPhone gets another web app; the hooks those projects use do not exist in it. Only AdGuard's app-prompt rules are for this layout.
+
+### What the phone layout is (seen signed out)
+
+Seen with a scratch tool outside the repository: a plain web view with an iPhone user agent and a throwaway data store, no sign-in. Nothing from those pages is in the repository; the fixtures are hand-written.
+
+- `/` and `/foryou` are the For You pager: slides of one size, stacked and moved by script, with a single `<video>` beside them. `/explore`, `/friends` and `/messages` answer with a redirect to `/foryou`.
+- A bar at the bottom: Home (`/`), Discover (`/discover`), a "+" that only opens the app, Inbox (`/inbox`), Profile (`/profile`). The header has "Open app", a menu and a link to `/search`.
+- `/following` signed out: a Log in button and "Suggested accounts".
+- `/search` with nothing typed: a "You may like" list of searches.
+- A video opened by its address is another page: one video, then a "You may like" grid of other videos, with app banners above, below and in a sheet. It has no pager.
+- A profile is a grid of that account's videos, with an app dialog over it.
+- App prompts appear on every page.
+- TikTok has no `<main>`. Its class names carry a readable part after a hash that changes (`css-…--DivTabContainer`); rules match that part with `[class*="…"]` and prefer `data-e2e` where there is one.
+- Sign-in with WebKit's default user agent showed the same choices as with Safari's. So TikTok keeps the default (section 12); nobody has signed in yet.
+
+### Decisions
+
+| Filter | Default | What it does |
+|---|---|---|
+| `tt.forYou` | on | `/`, `/foryou` and `/friends` are blocked and go to Following |
+| `tt.explore` | on | Discover, Explore, topic and channel pages, short drama and Shop are blocked; the Discover button is hidden. Search stays |
+| `tt.live` | on | `/live` is blocked. `/@name/live` opens |
+| `tt.oneVideo` | on | On an opened video: the "You may like" grid is hidden, `pinPager` holds a pager if there is one, and the address is pinned in Swift |
+| `tt.suggested` | on | Suggested accounts in Following, suggested searches in Search and under an opened video |
+| `tt.nags` | on | App dialogs, banners, the header's "Open app" and the "+" |
+| `tt.mute` | on | `quietVideos`, as on the other sites (section 19) |
+
+- **Home is `/following`**, in `Site.homeURL`. TikTok's front page is the feed being blocked, and a blocked page cannot be where blocked pages go. With `tt.forYou` off, Home in nel still opens Following; For You is one tap away on TikTok's own Home button.
+- **Following is not filtered.** It is a pager too, but of accounts the person chose, like X's Following. The other projects are split on this; a switch can be added in the file alone.
+- **Discover is blocked, not emptied** as on Instagram and X. There the page is also the way to search. On TikTok search has its own page and its own link, and Discover is only suggestions.
+- Profiles, hashtag and sound pages, search results, comments and messages are left as they are. Ads have no filter: the only place they were expected is For You.
+- **Protected routes** (`ProtectedRoutes`): sign-in (`/login`, `/signup`, `/logout`, `/passport`, `/auth`, `/oauth`, `/legal`, `/verify`, `/captcha`), settings (`/setting`, `/settings`, `/coin`, `/recharge`, `/feedback`) and messages (`/inbox`, `/messages`). Profiles start with `/@`, so these names cannot be somebody's account.
+- **`pinPager` has a second way to find a pager**: a slide at least 60% of the screen tall, under the video, with a sibling of the same size one slide away. It then holds vertical drags and hides the neighbours, as before. Still only on `reel` and `media` routes.
+- **Short links**: `vm.tiktok.com/<code>` and `vt.tiktok.com/<code>` are opened as `www.tiktok.com/t/<code>`. That the two are the same is not verified.
+- **An older build refuses a file that has a `tiktok` site** (`unknownSite`), so it stops updating and keeps the filters it has. From this build on, a site the app does not know is skipped. The alternative was a second published file for old builds, signed separately.
+- **The page ends above the home indicator** (2026-12-27), on TikTok only: its tab bar sits at the very bottom without leaving room for it. The strip below is black, like the rest of the app's interface.
+
+### Not verified
+
+- Everything signed in: whether Following and messages work on the phone layout at all, what Home looks like, whether an opened video becomes a pager, whether TikTok changes the address while one swipes (if it does in Following, the address pin would reload the page there; `RedirectLimiter` stops a loop).
+- `pinPager` on TikTok's real pager. It is tested on a fixture of the same shape. Whether TikTok moves its slides on touch events, which the pin stops, or on pointer events, which it does not.
+- Whether a hidden app dialog leaves the page unable to scroll (AdGuard removes a `tux-screen-lock` style for that; a filter file cannot remove anything).
+- Whether TikTok keeps loading the hidden grid under an opened video.
+- Spanish and other languages need no labels: no TikTok rule reads text.
+
+Checked in the simulator, signed out, on 2026-12-26: Following as the start page with the app prompts, the Discover tab, the + and Suggested accounts hidden; Home sends back to Following; `/discover` is blocked with its notice; the search page shows only its field; an opened video plays muted with no sheet, no grid and, once it ends, only Watch again. Two things the first pass missed and this one fixed: the app dialogs sit in a container whose mask dims the page (`#cta-bottom-dialog`, and an unnamed parent of the sheet on an opened video, reached with `up`), and an ended video shows a carousel of other videos (`DivSwiperParent`, `DivFinishTip`).
+
+## 22. Ads between stories are skipped (2026-12-26)
+
+The user's decision: an ad between two stories is passed over by itself, to the next story, or to the previous one when the person is going back. Rule `ig.ads.stories` (filter `ig.ads`, "Hide ads", route class `stories`, behaviour `skipStoryAds` in `engine.js`). It is a new behaviour, so it needs a build; an app without it skips the rule (section 17).
+
+- **An ad is a story with an ad label on screen in the top 30%**: `Ad`, `Sponsored`, `Anuncio`, `Publicidad` or `Patrocinado`, by the exact-text test of tier 3. "Paid partnership" on an account's own story is not one of them. Neighbouring stories that are in the page but off screen do not count.
+- **Direction**: back when the last gesture, within 1.5 s before the ad, was a tap on the left third, a swipe to the right or the Previous button. Forwards otherwise, also when a story ends by itself. Several ads in a row keep the direction.
+- **How it moves on**: it clicks the page's own Next or Previous button, or else sends the events of a tap at 8% or 92% of the width, half way down. It never taps a link, a form or a field, so it cannot open the ad.
+- **Limits**: it waits until the ad stops sliding, while a finger is down, while the person writes and while a dialog is open. At most 5 tries on one ad and 8 steps in 10 s; after that the ad stays and can be passed by hand.
+- Its own click does not count as the person's for `quietVideos` (section 19).
+- **This widens limits 4 and 7 of section 17**, as `landing` does: it clicks. The validator allows it on Instagram's `stories` alone, and the labels are fixed in `engine.js`.
+- **Not done**: uBlock Origin and Brave take these ads out of the data (`json-prune` on `data.xdt_injected_story_units.ad_media_items`), so they are never drawn. That means wrapping `JSON.parse` in the page's own world, where everything the page parses would pass through nel, messages included. Section 5 keeps the engine in an isolated world and the app does not read page content.
+- Known costs: the ad is seen for a moment, and Instagram can tell that these taps are not a finger's (`isTrusted` is false).
+- **Unverified on the real site**: which labels the phone layout shows, whether it has named buttons, whether it accepts these taps, and whether its tap zones are thirds. Tested on `ig-stories.html`, and with touch events in the app tests.
+
+## 23. Blocking the real apps (2026-12-27)
+
+The user's decision: opening the real Instagram, X or TikTok app shows a block screen whose main button opens nel on that site.
+
+- **A target of its own, `NelLock`**: `Nel` plus `Lock/`, compiled with `APP_LOCK`. Family Controls needs a paid Apple team, and `Nel` must keep installing with a free one (section 16) and with SideStore. The release and the CI build only `Nel`. Both use the same bundle ID, so one replaces the other.
+- **iOS 26.5 or later.** The button needs `ShieldActionResponse.openParentalControlsApp`, new in 26.5 [V: SDK header]. Before it, an extension had no supported way to open its app. `Nel` stays on iOS 18.
+- **Two extensions**: `NelShieldScreen` writes the texts and colours, `NelShieldButtons` answers the buttons. They share an app group with nel, `group.<bundle ID>`.
+- **Choosing the apps**: iOS does not let an app name another one, so the person picks the app for each site in the system picker. nel stores opaque tokens and never learns which app was chosen. An app belongs to one site; the last choice wins.
+- **The picker is attached to the whole form, once.** On the `Section`, SwiftUI repeated it for every row and the copies closed each other: on the iPhone it opened and shut in under a second (2026-12-28).
+- **Which site**: the button extension finds the token's site and leaves it in the app group (`SiteHandoff`). nel takes it once, when it becomes active, if it is under 30 s old. It switches site as `OpenSiteIntent` does, without reloading the page.
+- **An app token with no known site** still opens nel, on the site it was showing.
+- **Only apps are blocked, never web domains**: a blocked domain could also block the pages inside nel.
+- **To unblock**: the switch in Settings, which keeps the choices. The block screen has no "open anyway".
+- **Checked in the simulator**: the Settings section, refusing the permission, and switching site from a request in the app group (cold start, from the background, and an old one that is ignored).
+- **Signing**: a free team that becomes paid keeps its team ID, so `NelLock` installs over `Nel` and the logins stay. With another team, iOS refuses the update: the old app has to be deleted and the logins are lost.
+- **Look of the block screen** (seen on the iPhone, iOS 27.3): iOS draws its own dark grey over our background, so the logo has no background of its own. The glass button only keeps pure black text; other dark colours come out pale or white, also with a plain `UIButton` in the simulator. A long button label wraps to the left, so it is "Open in nel": the title already names the site.
+- **Checked on the iPhone (2026-12-28)**: the app picker and the block screen, with Instagram.
+- **Unverified**: that the button opens nel on the right site, and that nel's own pages still load while the apps are blocked.
+
+## 24. Instagram's Home stopped loading (2026-12-29)
+
+The user's report: Home sometimes stayed empty, moved about, or showed its spinner for a long time. Measured signed in, in the simulator, with a temporary probe that recorded heights, counts and times only (removed afterwards). Two causes, both from hiding whole posts, and both fixed in `engine.js`, with a third found while checking:
+
+- **The spinner never ended.** Instagram asks for more posts only when the page scrolls. In one load the first batch was three posts and all three were hidden: nothing was left to scroll, so nothing asked for the next batch. Now, on Home, with a post hidden and less than a screen of posts left below, `keepFeedLoading` sends the page a `scroll` event. It does not move the page. It waits at least 0.5 s between two (Instagram ignores some), and stops after 10 that bring nothing or 12 batches with only hidden posts; a real scroll starts the count again.
+- **Things moved, with large gaps.** Instagram measures each post to place the others and to drop the ones far away. With `display: none` a post has no box: 25 stayed in the page at once, against 6 to 16 with a box, and the page's height jumped by thousands of pixels. On Instagram a hidden `article` now keeps an invisible box of one pixel. The other sites, and anything that is not an `article`, still use `display: none`.
+
+- **The page went back in a loop while scrolling.** WebKit now keeps the scroll position by itself (`overflow-anchor`), and so does Instagram. With posts of one pixel the two add up: each group dropped above moved the page back by its height, about 750 pixels, and the feed did not get past a point. On Home nel turns off WebKit's own (`overflow-anchor: none` on `main`).
+
+What Home hides was also widened, at the user's request, from a sample of 200 posts:
+
+- **Posts by accounts not followed** have a Follow button in the header, reposted by a friend or not. They were already hidden by "Suggested for you"; `ig.suggested.notFollowed` does not depend on that label. The repost bubble is not used: accounts the person follows have it too, and never with a Follow button.
+- **Ads** all link to `facebook.com/ads/`, in any language: `ig.ads.link`.
+- **The row "Suggestions for you"** is a plain `div` between the posts, so `up` did not find it. `ig.suggested.block`. Instagram did not show the row again after the change, so this one is tested on the fixture alone.
+
+The event is not a finger's (`isTrusted` is false), like the taps of section 22. Tests: `InstagramFeedTests`, on `ig-feed.html`.

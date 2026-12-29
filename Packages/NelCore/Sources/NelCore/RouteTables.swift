@@ -72,6 +72,12 @@ enum ProtectedRoutes {
             // The lookahead lists the ones the file may classify. A new one needs a new version of the app.
             RouteRule(pattern: #"^/i(?!/(bookmarks|lists|communities|user|trends)(/|$)|/(status|videos?)/\d)(/|$)"#, cls: .other),
         ]
+        // Profiles start with "/@", so a plain first segment is never somebody's name.
+        case .tiktok: [
+            RouteRule(pattern: #"^/(login|signup|logout|passport|auth|oauth|legal|verify|captcha)(/|$)"#, cls: .auth),
+            RouteRule(pattern: #"^/(setting|settings|coin|recharge|feedback)(/|$)"#, cls: .settings),
+            RouteRule(pattern: #"^/(inbox|messages)(/|$)"#, cls: .dm),
+        ]
         }
     }
 }

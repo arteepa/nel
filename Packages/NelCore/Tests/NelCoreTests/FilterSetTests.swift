@@ -9,7 +9,7 @@ final class FilterSetTests: XCTestCase {
         return try Data(contentsOf: folder.appending(path: "filters.json"))
     }
 
-    /// One Instagram section; X stays empty. Decoded only: what a set does must not depend on the validator's
+    /// One Instagram section; the other sites stay empty. Decoded only: what a set does must not depend on the validator's
     /// limits, which have their own tests.
     private func decoded(filters: String = "", routes: String = "", rules: String = "") throws -> FilterFile {
         try JSONDecoder().decode(FilterFile.self, from: Data("""
@@ -29,8 +29,8 @@ final class FilterSetTests: XCTestCase {
 
         let all = file.sites.values
         let ruleIDs = all.flatMap(\.rules).map(\.id), filterIDs = all.flatMap(\.filters).map(\.id)
-        XCTAssertEqual(ruleIDs.count, 22)
-        XCTAssertEqual(filterIDs.count, 15)
+        XCTAssertEqual(ruleIDs.count, 35)
+        XCTAssertEqual(filterIDs.count, 22)
         XCTAssertEqual(Set(ruleIDs).count, ruleIDs.count)
         XCTAssertEqual(Set(filterIDs).count, filterIDs.count)
 
@@ -68,7 +68,8 @@ final class FilterSetTests: XCTestCase {
 
     func testNamedFiltersExist() {
         let named: [FilterID] = [.igReels, .igFeedReels, .igExplore, .igSuggested, .igAds, .igFollowingFeed, .igNags, .igMute,
-                                 .xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags, .xMute]
+                                 .xForYou, .xExplore, .xWhoToFollow, .xPromoted, .xImmersive, .xNags, .xMute,
+                                 .ttForYou, .ttExplore, .ttLive, .ttOneVideo, .ttSuggested, .ttNags, .ttMute]
         XCTAssertEqual(Site.allCases.flatMap(FilterSet.bundled.filters(for:)).map(\.id), named)
     }
 
@@ -108,7 +109,9 @@ final class FilterSetTests: XCTestCase {
     func testProtectedRoutesHoldWithoutAnyFile() {
         let empty = FilterSet(file: FilterFile(version: 1, sites: [:]))
         for (site, path, cls) in [(Site.instagram, "/challenge/1/", RouteClass.auth), (.x, "/i/flow/login", .auth),
-                                  (.x, "/settings/account", .settings), (.x, "/messages/1-2", .dm), (.x, "/i/chat/1", .dm)] {
+                                  (.x, "/settings/account", .settings), (.x, "/messages/1-2", .dm), (.x, "/i/chat/1", .dm),
+                                  (.tiktok, "/login", .auth), (.tiktok, "/passport/web/x", .auth),
+                                  (.tiktok, "/setting", .settings), (.tiktok, "/inbox", .dm), (.tiktok, "/messages", .dm)] {
             XCTAssertEqual(NavigationPolicy(site: site, enabled: [], filters: empty).classify(url(path, site)), cls, path)
         }
     }

@@ -108,11 +108,35 @@ final class FilterValidatorTests: XCTestCase {
         for key in ["blockedBy", "rewrittenBy", "pinnedBy"] {
             XCTAssertEqual(try failure(route: [key: "ig.ads"]), .unknownFilter("ig.ads", in: "^/a/([a-z]+)/?$"))
         }
-        XCTAssertEqual(failure(try file(site: "facebook")), .unknownSite("facebook"))
         // The other site's catalog does not count.
         let two: Object = ["format": 1, "version": 1, "sites": [
             "instagram": ["filters": [entry], "routes": [], "rules": []], "x": ["filters": [], "routes": [], "rules": [css]]]]
         XCTAssertEqual(failure(try JSONSerialization.data(withJSONObject: two)), .unknownFilter("t.f", in: "t.css"))
+    }
+
+    /// A file for a later version may have a site this one does not know. It costs that site, not the update.
+    func testUnknownSites() throws {
+        let known: Object = ["filters": [entry], "routes": [route], "rules": [css, dom]]
+        func both(_ name: String, _ contents: Object) throws -> Data {
+            try JSONSerialization.data(withJSONObject: ["format": 1, "version": 1, "sites": ["x": known, name: contents]] as Object)
+        }
+        // Even contents that would be refused elsewhere: they are never used.
+        // Nor does a route class or a key of a later version cost the file.
+        let later: Object = ["filters": [], "routes": [["pattern": "^/a", "cls": "marketplace"]], "rules": [], "extra": 1]
+        for contents in [known, ["filters": [], "routes": [], "rules": [with(css, ["css": ["body"]])]], later] {
+            let set = FilterSet(file: try FilterValidator.validate(try both("facebook", contents)))
+            XCTAssertEqual(set.filters(for: .x).map(\.id.rawValue), ["t.f"])
+            XCTAssertEqual(set.rules(for: .x).map(\.id), ["t.css", "t.dom"])
+            XCTAssertEqual(set.routes(for: .x).last?.pattern, "^/a/([a-z]+)/?$")
+            for site in Site.allCases where site != .x { XCTAssertEqual(set.filters(for: site), []) }
+        }
+        XCTAssertNil(failure(try file(site: "facebook")))
+        for bad in ["", "face book", "a{b", "a\"]", "1a", String(repeating: "a", count: 65)] {
+            XCTAssertEqual(failure(try both(bad, known)), .unknownSite(bad))
+        }
+        // The known sites are still checked.
+        let broken: Object = ["format": 1, "version": 1, "sites": ["facebook": known, "x": ["filters": [entry], "routes": [], "rules": [with(css, ["css": ["body"]])]]]]
+        XCTAssertNotNil(failure(try JSONSerialization.data(withJSONObject: broken)))
     }
 
     func testTexts() throws {
@@ -171,6 +195,13 @@ final class FilterValidatorTests: XCTestCase {
         XCTAssertEqual(try landing(["home"], "x"), .behaviorNotAllowed("landing", in: "t.css"))
         for on: Any in ["*", [String](), ["profile"], ["home", "profile"]] {
             XCTAssertEqual(try landing(on), .behaviorNotAllowed("landing", in: "t.css"))
+        }
+        // It taps, so it is held to stories.
+        func skip(_ on: Any, _ site: String = "instagram") throws -> Failure? { try failure(css: ["css": nil, "behavior": "skipStoryAds", "on": on], site: site) }
+        XCTAssertNil(try skip(["stories"]))
+        XCTAssertEqual(try skip(["stories"], "x"), .behaviorNotAllowed("skipStoryAds", in: "t.css"))
+        for on: Any in ["*", [String](), ["home"], ["home", "stories"]] {
+            XCTAssertEqual(try skip(on), .behaviorNotAllowed("skipStoryAds", in: "t.css"))
         }
         // It only mutes, so it may run anywhere a rule may.
         XCTAssertNil(try failure(css: ["css": nil, "behavior": "quietVideos", "on": "*"]))

@@ -6,10 +6,16 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var siteToClear: Site?
     @State private var clearing: Site?
+    #if APP_LOCK
+    @State private var choosingApp: Site?
+    #endif
 
     var body: some View {
         NavigationStack {
             Form {
+                #if APP_LOCK
+                AppLockSection(lock: .shared, choosing: $choosingApp)
+                #endif
                 ForEach(Site.allCases) { site in
                     Section {
                         ForEach(model.filters.filters(for: site)) { FilterRow(model: model, info: $0) }
@@ -25,6 +31,9 @@ struct SettingsView: View {
                     Text("settings.footer")
                 }
             }
+            #if APP_LOCK
+            .appLockPicker(for: $choosingApp, lock: .shared)
+            #endif
             .navigationTitle("settings.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Looks for newer filters. This and `FilterDownload` are the only code in the app that asks anything of a host
-/// other than the two sites.
+/// other than the sites themselves.
 @MainActor
 public final class FilterUpdater {
     public enum Outcome: Equatable, Sendable {

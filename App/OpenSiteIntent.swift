@@ -22,18 +22,20 @@ struct OpenSiteIntent: AppIntent {
 }
 
 enum SiteChoice: String, AppEnum {
-    case instagram, x
+    case instagram, x, tiktok
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "bar.site"
     static let caseDisplayRepresentations: [SiteChoice: DisplayRepresentation] = [
         .instagram: "Instagram",
         .x: "X",
+        .tiktok: "TikTok",
     ]
 
     var site: Site {
         switch self {
         case .instagram: .instagram
         case .x: .x
+        case .tiktok: .tiktok
         }
     }
 }

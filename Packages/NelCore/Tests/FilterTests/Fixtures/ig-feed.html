@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}article{display:block;height:600px;padding:20px;border:1px solid}#spinner{height:40px}</style></head><body>
+<main id="main"><div id="stories" style="height:120px"></div><div id="feed"></div><div id="spinner" role="progressbar"></div></main>
+<script>
+// Asks for the next batch only when the page scrolls, as Instagram does. A letter is one post:
+// r reel, a ad, p ordinary post, l ad without a known label, n and m by an account not followed, b by a followed
+// account and reposted by a friend, s the row of suggested accounts.
+window.batches = window.batches || ['ra', 'ar', 'ppp', 'pp']; window.asked = 0;
+let next = 0, loading = false, id = 0;
+function load() {
+  for (const kind of batches[next++] || '') {
+    if (kind === 's') {
+      document.getElementById('feed').insertAdjacentHTML('beforeend', `<div id="s${++id}" style="height:324px"><div><span>Suggestions for you</span><div role="link">See all</div></div><ul><li><button>Follow</button></li></ul></div>`);
+      continue;
+    }
+    const extra = { r: '<a href="/reel/R/">video</a>', a: '<div><span>Ad</span></div>', p: '',
+      l: '<a href="https://www.facebook.com/ads/ig_redirect/?d=x">Más información</a>',
+      n: '<div role="button">Follow</div>', m: '<div role="button">Seguir</div><svg aria-label="Repost"></svg>',
+      b: '<div role="button"><svg aria-label="Repost"></svg></div><div role="button">Following</div>' }[kind];
+    document.getElementById('feed').insertAdjacentHTML('beforeend', `<article id="${kind}${++id}"><a href="/friend/">friend</a>${extra}</article>`);
+  }
+}
+load();
+addEventListener('scroll', () => {
+  window.asked++;
+  const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+  if (loading || left > innerHeight) return;
+  loading = true;
+  setTimeout(() => { loading = false; load(); }, 100);
+});
+</script></body></html>

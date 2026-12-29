@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}.box{display:block;min-height:60px}a{display:inline-block;min-width:20px;min-height:20px}</style><style>#main-video{position:relative;height:90vh}video{display:block;width:100%;height:100%}#top-banner,#bottom-fixed{position:fixed;left:0;width:100%;height:40px;z-index:5}#top-banner{top:0}#bottom-fixed{bottom:0}#after{position:absolute;bottom:0;width:100%;height:40px}ul{margin:0;padding:0}li{display:inline-block;width:49%;height:300px}#comments{height:1500px}.sheet{position:fixed;left:0;bottom:60px;width:100%;height:80px;z-index:6}#sheet-comments{bottom:150px}#sheet-mask{position:fixed;left:0;bottom:240px;width:100%;height:10px;background:rgba(0,0,0,.5)}#end{position:absolute;top:0;left:0;width:100%}#end div{min-height:30px}</style></head><body>
+<!-- A video opened by its address. The comments, and the sheet that holds them, are invented: signed out there were none. -->
+<div id="app"><div id="top-banner" data-e2e="top-banner"><button>Open app</button></div>
+<div id="main-video" data-e2e="main-video-container"><video id="video"></video><footer id="after" data-e2e="search-after-view-banner">Search: cats</footer>
+<div id="end" class="css-pp88cc-DivSwiperList e1"><div id="end-list" class="css-pp88cc-DivSwiperParent e1"><a id="end1" href="/@b/video/2">2</a></div><div id="again" class="css-pp88cc-DivCTABtnContainer e1"><button>Watch again</button></div><div id="end-tip" class="css-pp88cc-DivFinishTip e1">Scroll up to view more</div></div></div>
+<div id="info" class="box"><a id="author" href="/@user">user</a><button id="like" onclick="document.title='liked'">Like</button></div>
+<div id="more-tab" data-e2e="recommend-list-tab-container">You may like</div>
+<ul id="more" data-e2e="recommend-list"><li id="more1" data-e2e="recommend-item"><a href="/@b/video/2">2</a></li><li data-e2e="recommend-item"><a href="/@c/video/3">3</a></li><li data-e2e="recommend-item"><a href="/@d/video/4">4</a></li><li data-e2e="recommend-item"><a href="/@e/video/5">5</a></li></ul>
+<div id="bottom-flow" data-e2e="bottom-banner" class="box"><button>Open app</button></div>
+<div id="comments">comments</div>
+<div id="bottom-fixed" data-e2e="bottom-banner"><button>Open app</button></div>
+<div id="sheet-wrap"><div id="sheet-mask" role="none"></div><div><div id="sheet-app" class="css-pp88cc-DivSheetPanel e1 sheet"><div data-e2e="launch-popup-title">Get the full experience</div><button>Open TikTok</button></div></div></div>
+<div id="sheet-comments" class="css-pp88cc-DivSheetPanel e1 sheet"><div>Comments</div></div>
+</div></body></html>

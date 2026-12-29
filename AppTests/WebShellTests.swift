@@ -30,6 +30,45 @@ final class WebShellTests: XCTestCase {
         stores = []
     }
 
+    // MARK: - Story ads
+
+    /// The fixtures run on a Mac, which has no touch events. Here the page moves on touches alone, and
+    /// cancels them, so a click after one would show as an extra move.
+    func testStoryAdsAreSkippedByTouchInBothDirections() async throws {
+        let session = makeSession(.instagram) { _ in """
+        <meta name="viewport" content="width=device-width">
+        <main style="height:100vh"><div style="position:absolute;top:20px;left:16px"><span id="label"></span></div>
+        <div id="zones" style="position:absolute;top:80px;left:0;right:0;bottom:0"></div></main>
+        <script>
+        const list = ['ana', 'ad', 'beto'], moves = [];
+        let at = 0;
+        function draw() { label.textContent = list[at] === 'ad' ? 'Sponsored' : '2 h' }
+        function go(by) { moves.push(by); at += by; history.pushState({}, '', '/stories/' + list[at] + '/1/'); draw() }
+        zones.addEventListener('touchend', (e) => { e.preventDefault(); go(e.changedTouches[0].clientX < innerWidth / 2 ? -1 : 1) });
+        zones.addEventListener('click', () => go(1));
+        function touch(x) {
+          const t = new Touch({ identifier: 7, target: zones, clientX: x, clientY: 300 });
+          for (const type of ['touchstart', 'touchend']) {
+            const on = type === 'touchstart' ? [t] : [];
+            zones.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: on, targetTouches: on, changedTouches: [t] }));
+          }
+        }
+        draw();
+        </script>
+        """ }
+        session.open(URL(string: "https://www.instagram.com/stories/ana/1/")!)
+        try await wait { session.webView?.isLoading == false && session.progress == 1 }
+
+        try await js("touch(innerWidth - 20); 0", session)
+        try await Task.sleep(for: .seconds(3))
+        let forwards = try await js("moves.join()", session) as? String
+        XCTAssertEqual(forwards, "1,1")
+        try await js("touch(20); 0", session)
+        try await Task.sleep(for: .seconds(3))
+        let both = try await js("moves.join()", session) as? String
+        XCTAssertEqual(both, "1,1,-1,-1")
+    }
+
     // MARK: - Configuration
 
     /// The window is always dark, but a page must see the iPhone's own light or dark setting.
@@ -62,22 +101,25 @@ final class WebShellTests: XCTestCase {
         XCTAssertNil(makeSession(.instagram).webView?.inputAccessoryView)
     }
 
-    func testInstagramUserAgentIsNotCustomised() {
-        let webView = makeSession(.instagram).makeWebViewIfNeeded()
-        XCTAssertTrue((webView.customUserAgent ?? "").isEmpty)
-        XCTAssertEqual(webView.configuration.applicationNameForUserAgent, WKWebViewConfiguration().applicationNameForUserAgent)
+    func testInstagramAndTikTokUserAgentsAreNotCustomised() {
+        for site in [Site.instagram, .tiktok] {
+            let webView = makeSession(site).makeWebViewIfNeeded()
+            XCTAssertTrue((webView.customUserAgent ?? "").isEmpty, site.rawValue)
+            XCTAssertEqual(webView.configuration.applicationNameForUserAgent,
+                           WKWebViewConfiguration().applicationNameForUserAgent, site.rawValue)
+        }
     }
 
     func testEachSiteHasItsOwnPersistentStore() {
-        let ig = DataManager.store(for: .instagram), x = DataManager.store(for: .x)
-        XCTAssertTrue(ig.isPersistent && x.isPersistent)
-        XCTAssertNotEqual(ig.identifier, x.identifier)
-        XCTAssertEqual(ig.identifier, Site.instagram.dataStoreID)
+        let siteStores = Site.allCases.map(DataManager.store(for:))
+        XCTAssertTrue(siteStores.allSatisfy(\.isPersistent))
+        XCTAssertEqual(siteStores.map(\.identifier), Site.allCases.map(\.dataStoreID))
+        XCTAssertEqual(Set(siteStores.map(\.identifier)).count, Site.allCases.count)
     }
 
     func testEveryStringExistsInBothLanguages() throws {
         let filters = Site.allCases.flatMap(FilterSet.bundled.filters(for:))
-        XCTAssertEqual(filters.count, 15)
+        XCTAssertEqual(filters.count, 22)
         let privacy = ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryAddUsageDescription"]
         var keys: [Set<String>] = []
         for language in ["en", "es"] {
@@ -203,6 +245,8 @@ final class WebShellTests: XCTestCase {
         try await wait { self.opened.count == 2 }
         try await tap("https://instagram.com/p/1/")
         try await wait { switched == ["instagram https://www.instagram.com/p/1/"] }
+        try await tap("https://tiktok.com/@nasa/video/1")
+        try await wait { switched.last == "tiktok https://www.tiktok.com/@nasa/video/1" }
         try await tap("https://accounts.google.com/x")
         try await wait { session.showsSignInNotice }
         XCTAssertEqual(loads, [])
@@ -305,13 +349,17 @@ final class WebShellTests: XCTestCase {
             ("https://instagr.am/p/ABC", .instagram, "https://www.instagram.com/p/ABC"),
             ("www.instagram.com/p/ABC", .instagram, "https://www.instagram.com/p/ABC"),
             ("https://example.com/a\nhttps://x.com/nasa", .x, "https://x.com/nasa"),
+            ("https://www.tiktok.com/@nasa/video/123?_r=1", .tiktok, "https://www.tiktok.com/@nasa/video/123?_r=1"),
+            ("Mira: http://m.tiktok.com/@nasa", .tiktok, "https://www.tiktok.com/@nasa"),
+            ("https://vm.tiktok.com/ZMabc123/", .tiktok, "https://www.tiktok.com/t/ZMabc123/"),
+            ("https://vt.tiktok.com/ZSabc123/?k=1", .tiktok, "https://www.tiktok.com/t/ZSabc123/?k=1"),
         ]
         for (text, site, url) in cases {
             let target = SiteLinks.target(in: text)
             XCTAssertEqual(target?.site, site, text)
             XCTAssertEqual(target?.url.absoluteString, url, text)
         }
-        for bad in ["", "hello", "https://example.com", "https://x.com.evil.test/a", "javascript:alert(1)", "nasa@x.com",
+        for bad in ["", "hello", "https://example.com", "https://x.com.evil.test/a", "https://vm.tiktok.com.evil.test/a", "javascript:alert(1)", "nasa@x.com",
                     "https://example.com/?u=https://x.com/nasa"] {
             XCTAssertNil(SiteLinks.target(in: bad), bad)
         }

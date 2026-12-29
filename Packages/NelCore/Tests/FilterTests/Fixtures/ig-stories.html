@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fixture</title><style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}main{position:relative;height:800px;overflow:hidden}.card{position:absolute;top:0;width:100%;height:100%}.head{position:absolute;top:20px;left:16px}.zone{position:absolute;top:100px;height:500px;width:50%}#cta{position:absolute;bottom:20px;left:16px}</style></head><body>
+<main id="viewer"></main>
+<script>
+// Hand-written. Stories in order; the names with "ad" are ads. ?buttons: named buttons; otherwise two bare tap zones.
+const stories = (new URLSearchParams(location.search).get('list') || 'ana,ad1,beto,carla').split(',');
+const mode = new URLSearchParams(location.search).get('mode') || 'zones';
+let at = Number(new URLSearchParams(location.search).get('at') || 0), moves = [];
+const card = (i, left) => {
+  const name = stories[i];
+  if (!name) return '';
+  return `<div class="card" style="left:${left}%"><div class="head"><a href="/${name}/">${name}</a> <div><span>${name.startsWith('ad') ? 'Sponsored' : '2 h'}</span></div></div></div>`;
+};
+function draw() {
+  const edge = (id, label, x) => mode === 'buttons'
+    ? `<button class="zone" id="${id}" style="left:${x}"><svg aria-label="${label}" width="20" height="20"></svg></button>`
+    : mode === 'link' ? `<a class="zone" id="${id}" href="/shop/" style="left:${x}"></a>`
+    : `<div class="zone" id="${id}" style="left:${x}"></div>`;
+  viewer.innerHTML = card(at - 1, -100) + card(at, 0) + card(at + 1, 100) + edge('prev', 'Previous', '0') + edge('next', 'Next', '50%');
+  if (mode !== 'link') { prev.onclick = () => go(-1); next.onclick = () => go(1); }
+}
+function go(by) {
+  moves.push(by);
+  if (mode === 'stuck' || !stories[at + by]) return;
+  at += by;
+  history.pushState({}, '', `/stories/${stories[at]}/1/${location.search}`);
+  draw();
+}
+function tapAt(x) {
+  document.elementFromPoint(x, 400).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: 400 }));
+}
+draw();
+</script></body></html>

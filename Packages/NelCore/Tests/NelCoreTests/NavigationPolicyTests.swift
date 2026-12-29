@@ -73,6 +73,13 @@ final class NavigationPolicyTests: XCTestCase {
     func testSingleFilterOffOnlyFreesItsRoute() {
         XCTAssertEqual(policy(.x, off: [.xExplore]).decide(request("https://x.com/i/trends")), .allow)
         XCTAssertNil(policy(.x, off: [.xImmersive]).pinKey(for: url("https://x.com/a/status/1/video/1")))
+        XCTAssertNil(policy(.tiktok, off: [.ttOneVideo]).pinKey(for: url("https://www.tiktok.com/@a/video/1")))
+        for (filter, freed, still) in [(FilterID.ttForYou, ["/", "/foryou", "/friends"], ["/explore", "/live"]),
+                                       (.ttExplore, ["/explore", "/discover", "/shop"], ["/", "/live"]), (.ttLive, ["/live"], ["/foryou", "/explore"])] {
+            let p = policy(.tiktok, off: [filter])
+            for path in freed { XCTAssertEqual(p.decide(request("https://www.tiktok.com" + path)), .allow, "\(filter) \(path)") }
+            for path in still { XCTAssertEqual(p.decide(request("https://www.tiktok.com" + path)), .redirect(Site.tiktok.homeURL), "\(filter) \(path)") }
+        }
         let ig = policy(.instagram, off: [.igReels])
         XCTAssertEqual(ig.decide(request("https://www.instagram.com/reels/")), .allow)
         XCTAssertEqual(ig.decide(request("https://www.instagram.com/reels/abc/")), .allow)
@@ -126,12 +133,19 @@ final class NavigationPolicyTests: XCTestCase {
         XCTAssertEqual(p.decide(request(post, main: false, new: true, from: "https://x.com/home")), .reloadInPlace(url(post)))
         XCTAssertEqual(p.decide(request("https://mobile.twitter.com/i/trends")), .redirect(Site.x.homeURL))
         XCTAssertEqual(p.decide(request("https://X.com/i/trends", new: true)), .redirect(Site.x.homeURL))
+        XCTAssertEqual(policy(.tiktok).decide(request("https://m.tiktok.com/foryou")), .redirect(Site.tiktok.homeURL))
+        XCTAssertEqual(policy(.tiktok).decide(request("https://tiktok.com/@a", tap: true, from: "https://www.tiktok.com/following")), .reloadInPlace(url("https://www.tiktok.com/@a")))
         XCTAssertEqual(policy(.instagram).decide(request("https://instagram.com/reels/abc")), .redirect(url("https://www.instagram.com/reel/abc/")))
     }
 
     func testOtherSiteAndExternalLinks() {
         XCTAssertEqual(policy(.x).decide(request("https://instagram.com/a/", tap: true)), .switchSite(.instagram, url("https://www.instagram.com/a/")))
         XCTAssertEqual(policy(.instagram).decide(request("https://twitter.com/a", tap: true)), .switchSite(.x, url("https://x.com/a")))
+        let video = "https://www.tiktok.com/@a/video/1"
+        for s in [video, "https://tiktok.com/@a/video/1", "https://m.tiktok.com/@a/video/1"] {
+            XCTAssertEqual(policy(.instagram).decide(request(s, tap: true)), .switchSite(.tiktok, url(video)), s)
+        }
+        XCTAssertEqual(policy(.tiktok).decide(request("https://instagram.com/a/", tap: true)), .switchSite(.instagram, url("https://www.instagram.com/a/")))
         for s in ["https://example.com/a?b=c", "https://t.co/a", "https://x.com.evil.example/home"] {
             XCTAssertEqual(policy(.x).decide(request(s, tap: true)), .openExternally(url(s)))
             XCTAssertEqual(policy(.x).decide(request(s, new: true)), .openExternally(url(s)))
@@ -142,6 +156,10 @@ final class NavigationPolicyTests: XCTestCase {
     func testRedirectToCurrentPage() {
         // Blocked: stay on home instead of loading the blocked page.
         XCTAssertEqual(policy(.x).decide(request("https://x.com/i/trends", tap: true, from: "https://x.com/home")), .cancel)
+        // TikTok's Home button leads to For You, tapped while on Following.
+        XCTAssertEqual(Site.tiktok.homeURL, url("https://www.tiktok.com/following"))
+        XCTAssertEqual(policy(.tiktok).decide(request("https://www.tiktok.com/", tap: true, from: "https://www.tiktok.com/following")), .cancel)
+        XCTAssertEqual(policy(.tiktok).decide(request("https://www.tiktok.com/", tap: true, from: "https://www.tiktok.com/@a")), .redirect(Site.tiktok.homeURL))
         // Rewritten: keep rewriting, so Home always means Following. RedirectLimiter breaks real loops.
         let following = "https://www.instagram.com/?variant=following"
         XCTAssertEqual(policy(.instagram).decide(request("https://www.instagram.com/", from: following)), .redirect(url(following)))
@@ -161,6 +179,22 @@ final class NavigationPolicyTests: XCTestCase {
         XCTAssertEqual(x.decideSameDocument(from: v1, to: v2), .reloadInPlace(v1))
         XCTAssertEqual(x.decideSameDocument(from: v1, to: url("https://x.com/a/status/1/video/2")), .allow)
         XCTAssertEqual(policy(.x, off: [.xImmersive]).decideSameDocument(from: v1, to: v2), .allow)
+    }
+
+    func testTikTokSameDocument() {
+        let tt = policy(.tiktok), following = Site.tiktok.homeURL
+        for path in ["/foryou", "/", "/discover", "/live"] {
+            XCTAssertEqual(tt.decideSameDocument(from: following, to: url(.tiktok, path)), .redirect(following), path)
+        }
+        XCTAssertEqual(policy(.tiktok, off: [.ttForYou]).decideSameDocument(from: following, to: url(.tiktok, "/foryou")), .allow)
+
+        let v1 = url(.tiktok, "/@a/video/1"), v2 = url(.tiktok, "/@a/video/2")
+        XCTAssertEqual(tt.decideSameDocument(from: v1, to: v2), .reloadInPlace(v1))
+        XCTAssertEqual(tt.decideSameDocument(from: v1, to: url(.tiktok, "/@b/photo/2")), .reloadInPlace(v1))
+        XCTAssertEqual(tt.decideSameDocument(from: v1, to: url(.tiktok, "/@a/video/1?lang=es")), .allow)
+        XCTAssertEqual(tt.decideSameDocument(from: v1, to: url(.tiktok, "/@a")), .allow)
+        XCTAssertEqual(tt.decideSameDocument(from: url(.tiktok, "/@a"), to: v2), .allow)
+        XCTAssertEqual(policy(.tiktok, off: [.ttOneVideo]).decideSameDocument(from: v1, to: v2), .allow)
     }
 
     func testRedirectLimiter() {

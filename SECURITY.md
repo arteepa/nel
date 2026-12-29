@@ -11,7 +11,7 @@ Say what you found, how to reproduce it, and which version or commit you used. O
 ## What counts
 
 - nel reading, storing, logging or sending credentials, cookies, messages or page content.
-- A page, or a site other than Instagram and X, getting nel's script to run, or sending messages the app accepts.
+- A page, or a site other than Instagram, X and TikTok, getting nel's script to run, or sending messages the app accepts.
 - A filter that could act for the user, or hide a sign-in or security prompt.
 - A navigation rule that sends the user somewhere they did not choose.
 - nel accepting a filter file with no valid signature, with an older version, or outside the limits in section 17 of [`docs/PLAN.md`](docs/PLAN.md).

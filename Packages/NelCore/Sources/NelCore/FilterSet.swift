@@ -4,7 +4,7 @@ import Foundation
 public enum Engine {
     public static let level = 1
     /// Keep in step with `BEHAVIORS` in `engine.js`.
-    public static let behaviors: Set<String> = ["pinPager", "preferFollowing", "quietVideos", "landing"]
+    public static let behaviors: Set<String> = ["pinPager", "preferFollowing", "quietVideos", "landing", "skipStoryAds"]
 
     /// A rule written for a later version is left out by itself, so the rest of the file still works.
     static func canRun(_ rule: FilterRule) -> Bool {

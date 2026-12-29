@@ -55,7 +55,7 @@ public enum FilterValidator {
     /// Rules this engine cannot run are not a failure: `FilterSet` leaves them out.
     ///
     /// A site may be missing: that does the same as an empty one, so refusing it would protect nothing.
-    /// `nel-filters lint` does ask for both.
+    /// `nel-filters lint` does ask for every site.
     public static func validate(_ data: Data) throws -> FilterFile {
         guard data.count <= maxBytes else { throw Failure.tooLarge(data.count) }
         // Before the rest, so that a later format is named as such.
@@ -63,7 +63,12 @@ public enum FilterValidator {
         guard format == FilterFile.currentFormat else { throw Failure.unsupportedFormat(format) }
         let file = try decode(FilterFile.self, from: data)
         for (name, contents) in file.sites.sorted(by: { $0.key < $1.key }) {
-            guard let site = Site(rawValue: name) else { throw Failure.unknownSite(name) }
+            // A site this version does not have is never used, so its contents cannot matter here. Refusing
+            // the file would only cut this version off from updates the day a site is added.
+            guard let site = Site(rawValue: name) else {
+                guard isName(name) else { throw Failure.unknownSite(name) }
+                continue
+            }
             try check(contents, site)
         }
         return file
@@ -178,7 +183,8 @@ public enum FilterValidator {
         case ("preferFollowing", .classes(let names)): site == .x && names == ["home"]
         case ("pinPager", .classes(let names)): !names.isEmpty && Set(names).isSubset(of: ["reel", "media"])
         case ("landing", .classes(let names)): site == .instagram && names == ["home"]
-        case ("preferFollowing", .everywhere), ("pinPager", .everywhere), ("landing", .everywhere): false
+        case ("skipStoryAds", .classes(let names)): site == .instagram && names == ["stories"]
+        case ("preferFollowing", .everywhere), ("pinPager", .everywhere), ("landing", .everywhere), ("skipStoryAds", .everywhere): false
         default: true
         }
         guard allowed else { throw Failure.behaviorNotAllowed(rule.behavior ?? "", in: rule.id) }

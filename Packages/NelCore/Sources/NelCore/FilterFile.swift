@@ -25,7 +25,18 @@ public struct FilterFile: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         format = try c.decode(Int.self, forKey: .format)
         version = try c.decode(Int.self, forKey: .version)
-        sites = try c.decode([String: SiteFilters].self, forKey: .sites)
+        // A site this version does not have may use route classes or keys it does not know either. It is
+        // never used, so what cannot be read is left out instead of costing the whole file.
+        let all = try c.nestedContainer(keyedBy: AnyKey.self, forKey: .sites)
+        var sites: [String: SiteFilters] = [:]
+        for key in all.allKeys {
+            if Site(rawValue: key.stringValue) != nil {
+                sites[key.stringValue] = try all.decode(SiteFilters.self, forKey: key)
+            } else if let contents = try? all.decode(SiteFilters.self, forKey: key) {
+                sites[key.stringValue] = contents
+            }
+        }
+        self.sites = sites
     }
 }
 
