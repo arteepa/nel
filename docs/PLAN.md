@@ -294,7 +294,7 @@ Localisation: tiers 1 and 2 use only hrefs, roles and data attributes, so they a
 - **Other**: `isInspectable = true` in DEBUG only; responses WebKit cannot display are cancelled (no downloads in v1); `limitsNavigationsToAppBoundDomains` stays false.
 - **Route enforcement**: `SiteCoordinator` observes `webView.url` (KVO) and also handles `route` messages; both call `decideSameDocument` and apply `.redirect` with `load`, `.reloadInPlace` with `load`. A blocked route shows a 2 s toast naming the filter.
 - **Settings changes**: `SettingsStore.onChange` -> rebuild `BridgeConfig`, replace the user script (`removeAllUserScripts` + add) for future loads, and evaluate `updateCall` in the live page.
-- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with the paste button (section 15), the current site's name, which opens the list of sites (changed 2026-12-25: a segmented control cut names off from the fourth site), and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
+- **UI**: a 44 pt top bar via `safeAreaInset(edge: .top)` with the wordmark on the left (changed 2026-12-29: it replaced the paste button of section 15), the current site's name, which opens the list of sites (changed 2026-12-25: a segmented control cut names off from the fourth site), and one menu button (Back, Reload, Home, Search X when on X, Pause filters on this page, Settings). No bottom bar, since both sites draw their own. Settings: one section per site with a toggle per `FilterCatalog` entry, "Sign out and clear data", and a Diagnostics screen (debug toggle; shows the last `stats` counts per rule id, last `tripped` reason, current route class).
 
 ## 8. Tests (no account needed)
 
@@ -400,7 +400,7 @@ Seen once, not reproduced: X's profile header sat partway down the page after sc
 
 ## 15. Links and Shortcuts (2026-12-24)
 
-- **Paste button** (top bar, left): the system `PasteButton`, so there is no permission prompt and the clipboard is read only on a tap. `SiteLinks.target(in:)` takes the first Instagram or X link in the text. The navigation policy still applies, so a link to a blocked page goes Home.
+- **Paste button** (top bar, left; removed 2026-12-29 with `SiteLinks.target(in:)`, and the wordmark took its place): the system `PasteButton`, so there is no permission prompt and the clipboard is read only on a tap. `SiteLinks.target(in:)` takes the first Instagram or X link in the text. The navigation policy still applies, so a link to a blocked page goes Home.
 - **Shortcuts action** `OpenSiteIntent` ("Open Site"): shows Instagram or X without reloading the page that is already there. Meant for an automation that runs when the real app opens.
 - **X hang fixed**: loading a new X page over an open one left it on the splash screen for good. The log shows the old page being kept for Back with its shared worker suspended, and the new page then never finishing. X loads started by the app now use `location.replace`, so the old page is not kept. Cost: Back no longer returns to the page that was open before a paste, a search or Home. Instagram did not hang and keeps ordinary loads.
 - **Signing**: a free Apple ID covers all of this. A real block screen needs the Family Controls capability, which needs a paid team.

@@ -52,23 +52,6 @@
         }
       }
     },
-    "bar.paste.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens a copied Instagram, X or TikTok link"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre un enlace copiado de Instagram, X o TikTok"
-          }
-        }
-      }
-    },
     "bar.site" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1306,23 +1289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo cambiar a Siguiendo"
-          }
-        }
-      }
-    },
-    "toast.noLink" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Instagram, X or TikTok link to open"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay un enlace de Instagram, X o TikTok para abrir"
           }
         }
       }

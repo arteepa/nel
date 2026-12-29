@@ -1,6 +1,5 @@
 import NelCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct TopBar: View {
     let model: AppModel
@@ -16,7 +15,7 @@ struct TopBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            pasteButton
+            wordmark
             Spacer(minLength: 0)
             siteMenu
             Spacer(minLength: 0)
@@ -76,38 +75,14 @@ struct TopBar: View {
         .accessibilityShowsLargeContentViewer { Text(verbatim: model.selected.displayName) }
     }
 
-    /// The system's own button, so iOS does not ask for permission and nel only sees the clipboard when it is tapped.
-    private var pasteButton: some View {
-        PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
-            Task { @MainActor in
-                if let text = await Self.text(from: providers) { model.openPasted(text) }
-            }
-        }
-        .labelStyle(.iconOnly)
-        .buttonBorderShape(.capsule)
-        // Grey, because iOS draws the icon in white and white on Tangerine is hard to read.
-        .tint(Color(.systemGray5))
-        .frame(minWidth: 44, minHeight: 44)
-        .accessibilityHint("bar.paste.hint")
-    }
-
-    private static func text(from providers: [NSItemProvider]) async -> String? {
-        var parts: [String] = []
-        for provider in providers {
-            if provider.canLoadObject(ofClass: URL.self), let url = await load(URL.self, from: provider) {
-                parts.append(url.absoluteString)
-            } else if let text = await load(String.self, from: provider) {
-                parts.append(text)
-            }
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: "\n")
-    }
-
-    private static func load<T: _ObjectiveCBridgeable & Sendable>(_ type: T.Type, from provider: NSItemProvider) async -> T?
-    where T._ObjectiveCType: NSItemProviderReading {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadObject(ofClass: type) { value, _ in continuation.resume(returning: value) }
-        }
+    /// As wide as the menu button with its margin, so the site's name stays centred.
+    private var wordmark: some View {
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 36)
+            .padding(.leading, 8)
+            .accessibilityHidden(true)
     }
 
     private var menu: some View {

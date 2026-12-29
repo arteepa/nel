@@ -341,30 +341,6 @@ final class WebShellTests: XCTestCase {
         }
     }
 
-    func testFindsLinkInPastedText() {
-        let cases: [(String, Site, String)] = [
-            ("https://www.instagram.com/reel/ABC_1-2/?igsh=xyz", .instagram, "https://www.instagram.com/reel/ABC_1-2/?igsh=xyz"),
-            ("Mira esto: https://x.com/nasa/status/123?s=20 \u{1F680}", .x, "https://x.com/nasa/status/123?s=20"),
-            ("http://twitter.com/nasa", .x, "https://x.com/nasa"),
-            ("https://instagr.am/p/ABC", .instagram, "https://www.instagram.com/p/ABC"),
-            ("www.instagram.com/p/ABC", .instagram, "https://www.instagram.com/p/ABC"),
-            ("https://example.com/a\nhttps://x.com/nasa", .x, "https://x.com/nasa"),
-            ("https://www.tiktok.com/@nasa/video/123?_r=1", .tiktok, "https://www.tiktok.com/@nasa/video/123?_r=1"),
-            ("Mira: http://m.tiktok.com/@nasa", .tiktok, "https://www.tiktok.com/@nasa"),
-            ("https://vm.tiktok.com/ZMabc123/", .tiktok, "https://www.tiktok.com/t/ZMabc123/"),
-            ("https://vt.tiktok.com/ZSabc123/?k=1", .tiktok, "https://www.tiktok.com/t/ZSabc123/?k=1"),
-        ]
-        for (text, site, url) in cases {
-            let target = SiteLinks.target(in: text)
-            XCTAssertEqual(target?.site, site, text)
-            XCTAssertEqual(target?.url.absoluteString, url, text)
-        }
-        for bad in ["", "hello", "https://example.com", "https://x.com.evil.test/a", "https://vm.tiktok.com.evil.test/a", "javascript:alert(1)", "nasa@x.com",
-                    "https://example.com/?u=https://x.com/nasa"] {
-            XCTAssertNil(SiteLinks.target(in: bad), bad)
-        }
-    }
-
     // MARK: - Helpers
 
     private func makeSession(_ site: Site, html: @escaping (URL) -> String = { _ in "<main style='height:300px'>fixture</main>" }) -> SiteSession {
