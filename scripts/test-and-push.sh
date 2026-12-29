@@ -1,7 +1,6 @@
 #!/bin/bash
-# Runs every test on this Mac and, if they pass, pushes the current branch. It first pushes a mark,
-# refs/tested/<tree>, so that GitHub does not repeat the tests for exactly this content.
-# To leave the tests to GitHub, use a plain `git push`.
+# Runs every test on this Mac and, if they pass, pushes the current branch. GitHub runs no tests, so
+# this is the only check. It leaves a mark, refs/tested/<tree>, so that the same content is not tested twice.
 #
 # It uses a simulator of its own, "nel tests", created the first time, so it does not disturb one in use.
 # SIM=<simulator UDID> picks another.
@@ -15,7 +14,7 @@ branch=$(git symbolic-ref --quiet --short HEAD) || fail "Check out a branch firs
 [ "$branch" != main ] || fail "Not from main: use a branch and a pull request."
 is_clean || fail "Commit or stash your changes first: the tests must run on what is pushed."
 git fetch --quiet origin main
-# GitHub tests the branch merged into main, which is the same content only if main is already in it.
+# What is tested must be what main will hold after the merge.
 git merge-base --is-ancestor origin/main HEAD || fail "main has moved on. Run: git merge origin/main"
 
 commit=$(git rev-parse HEAD)

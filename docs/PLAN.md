@@ -512,19 +512,18 @@ The validator (`FilterValidator`, with one `Failure` case per limit) refuses mor
 
 ### Tests and finding breakage
 
-`tests.yml` runs on every pull request and every push to `main`, on a macOS runner:
+Since 2026-12-29 GitHub runs no tests and uses no Mac (the user's decision: no minutes spent, and a publication had failed after 20 minutes of waiting for one). On the maintainer's Mac:
 
-- `nel-filters validate`, the same validator the app uses;
-- `nel-filters lint`: no generated class names, every text label in English and Spanish, unique ids;
-- `FilterTests` against the fixtures.
+- `scripts/test-and-push.sh`, before every push of a branch: `nel-filters validate` (the same validator the app uses), `nel-filters lint` (no generated class names, every text label in English and Spanish, unique ids), all package tests and the app tests.
+- `scripts/publish-filters.sh`, for a new filter file: raises the version, runs the same checks and the comparison with the published file, signs, and pushes.
 
-Contributors do not raise the version or sign, so there a version that was not raised and a signature that does not match only leave a notice. `publish-filters.yml` requires both: without a valid signature it ends without publishing and says so, and it fails if a signed file changed but its version is not higher than the published one.
+`publish-filters.yml` runs on Linux and repeats only what protects phones if the GitHub account is misused: `scripts/check-signed-filters.sh` checks the signature against the app's public keys, and that the version is higher than the published one. Without a valid signature it ends without publishing and says so. The app checks all of it again.
 
 Without collecting data: Diagnostics already counts matches per rule, on screen only. A "Report a problem" button would open a GitHub issue filled in with the filter version, rule ids and counts, with no paths, which the user reads and edits before sending. Later, a local hint when a filter that used to match has been at zero for days.
 
 ### Flow
 
-1. A pull request changes `filters.json` and its fixture. CI validates and runs the tests.
+1. A pull request changes `filters.json` and its fixture. The tests run on the maintainer's Mac.
 2. After the merge, the maintainer raises the version and signs on their Mac, and pushes both files.
 3. The workflow verifies the signature and publishes to Pages.
 4. The phone downloads, checks signature, version and limits, stores the file, and applies it at the next page load.
@@ -547,13 +546,7 @@ Save both private keys in the password manager. Never commit them or paste them 
 For each update, on an up-to-date `main`:
 
 ```sh
-FILTERS=Packages/NelCore/Sources/NelCore/Resources/filters.json
-# edit $FILTERS, or merge the pull request that does
-swift run --package-path Packages/NelCore nel-filters bump "$FILTERS"
-swift run --package-path Packages/NelCore nel-filters sign "$FILTERS"
-git add "$FILTERS" "$FILTERS.sig"
-git commit -m "Publish filters"
-git push
+scripts/publish-filters.sh   # after merging the pull request that edits filters.json
 ```
 
 Sign last: any later change to the file, even a space, breaks the signature. The push starts `publish-filters.yml`, which can also be run by hand from the Actions tab.

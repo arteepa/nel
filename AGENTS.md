@@ -15,4 +15,6 @@ iPhone app (iOS 18+) that shows Instagram, X and TikTok mobile web in a `WKWebVi
 - Read `docs/BRAND.md` before changing the look, the icon or UI text.
 - UI strings exist in English and Spanish (`App/Localizable.xcstrings`). Code and docs are in English.
 
+GitHub Actions never uses a Mac and runs no tests (the user's decision). Everything is checked on this Mac before it is pushed: `scripts/test-and-push.sh` for a branch, `scripts/publish-filters.sh` for the filters (maintainer only: it signs), `scripts/release.sh` for a release.
+
 Tests: `cd Packages/NelCore && swift test` (`--filter NelCoreTests` or `--filter FilterTests`; give each its own `--scratch-path` when running both at once). App tests: scheme `Nel`, on a simulator, with `CODE_SIGNING_ALLOWED=NO`.

@@ -47,7 +47,7 @@ swift run nel-filters lint Sources/NelCore/Resources/filters.json
 swift test
 ```
 
-Do not change `version` or `filters.json.sig`. The maintainer raises the version and signs the file after the merge, and only then does it reach phones. Until that happens the checks may show a notice about the version or the signature; it does not block your pull request.
+Do not change `version` or `filters.json.sig`. The maintainer raises the version and signs the file after the merge, and only then does it reach phones. That does not block your pull request.
 
 The app's own tests run on a simulator:
 
@@ -73,7 +73,7 @@ Not yet. Each site is permanent upkeep, and someone with an account has to check
 
 ## How review works
 
-- Changes reach `main` through a pull request with passing checks. The exception is the maintainer's commit that raises the filter version and signs the file.
+- Changes reach `main` through a pull request. GitHub runs no tests: run them on your Mac and say so in the pull request. The maintainer runs them again before merging. The exception is the maintainer's commit that raises the filter version and signs the file.
 - The maintainer reads every line of JavaScript and every line of `filters.json`, because both act inside signed-in pages. Small pull requests get read sooner.
 - User-facing text goes in `App/Localizable.xcstrings` (a filter's name and description, in `filters.json`), in English and Spanish, and follows the voice in [`docs/BRAND.md`](docs/BRAND.md).
 - By contributing you agree that your work is released under the [MIT license](LICENSE).
