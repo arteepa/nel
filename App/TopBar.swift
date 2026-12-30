@@ -57,13 +57,20 @@ struct TopBar: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            HStack(spacing: 5) {
-                Text(verbatim: model.selected.displayName)
-                    .font(.headline)
+            VStack(spacing: 0) {
+                HStack(spacing: 5) {
+                    Text(verbatim: model.selected.displayName)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                }
+                Text(time)
+                    .font(.caption2)
+                    .monospacedDigit()
                     .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(timeIsShort ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
             }
             .padding(.horizontal, 16)
             .frame(minWidth: 44, minHeight: 44)
@@ -71,8 +78,20 @@ struct TopBar: View {
         }
         .tint(.primary)
         .accessibilityLabel("bar.site")
-        .accessibilityValue(Text(verbatim: model.selected.displayName))
+        .accessibilityValue(Text(verbatim: model.selected.displayName) + Text(verbatim: ", ") + Text(time))
         .accessibilityShowsLargeContentViewer { Text(verbatim: model.selected.displayName) }
+    }
+
+    /// Time left today on the site with a limit, time spent today on one without.
+    private var time: LocalizedStringKey {
+        let status = model.usage(for: model.selected)
+        guard let left = status.remainingMinutes else { return "bar.time.today \(TimeText.minutes(status.usedMinutes))" }
+        return left > 0 ? "bar.time.left \(TimeText.minutes(left))" : "bar.time.up"
+    }
+
+    /// The last five minutes are in the accent colour. The number says the same.
+    private var timeIsShort: Bool {
+        model.usage(for: model.selected).remainingMinutes.map { $0 <= 5 } ?? false
     }
 
     /// As wide as the menu button with its margin, so the site's name stays centred.

@@ -17,6 +17,11 @@ final class AppModel {
     @ObservationIgnored private let store: FilterStore
     @ObservationIgnored private let updater: FilterUpdater
     @ObservationIgnored private var sessions: [Site: SiteSession] = [:]
+    @ObservationIgnored private let usage: UsageStore
+    /// When time was last counted. `nil` while it is not being counted.
+    @ObservationIgnored private var lastTick: Date?
+    /// In whole minutes, so views that read it redraw once a minute.
+    private var usageStatus: [Site: UsageStore.Status] = [:]
     /// `SettingsStore` and `FilterStore` are not observable; reading this makes views follow their changes.
     private var settingsRevision = 0
     private(set) var isCheckingFilters = false
@@ -31,8 +36,9 @@ final class AppModel {
     }
 
     init(defaults: UserDefaults = .standard, environment: SessionEnvironment = .live,
-         store: FilterStore? = nil, transport: any FilterTransport = FilterDownload()) {
+         store: FilterStore? = nil, transport: any FilterTransport = FilterDownload(), usage: UsageStore? = nil) {
         self.defaults = defaults
+        self.usage = usage ?? UsageStore(defaults: defaults)
         let store = store ?? FilterStore(defaults: defaults)
         self.store = store
         updater = FilterUpdater(store: store, transport: transport)
@@ -52,6 +58,7 @@ final class AppModel {
             self?.settingsRevision += 1
             self?.pushSettings(to: site)
         }
+        refreshUsage(at: .now)
     }
 
     var current: SiteSession { session(for: selected) }
@@ -68,6 +75,54 @@ final class AppModel {
     func open(_ url: URL, on site: Site) {
         select(site)
         session(for: site).open(url)
+    }
+
+    // MARK: - Time
+
+    /// A gap longer than this was not spent looking at the site: the app was suspended in between.
+    private static let longestTick: TimeInterval = 5
+
+    func usage(for site: Site) -> UsageStore.Status { usageStatus[site]! }
+
+    /// Called about once a second while the app is in front. `counting` is false when no site is showing.
+    /// A site whose time is up is covered, so it counts no more.
+    func tick(at now: Date = .now, counting: Bool) {
+        if let lastTick, !usage(for: selected).isOver {
+            let gap = now.timeIntervalSince(lastTick)
+            if gap > 0, gap <= Self.longestTick { usage.add(gap, to: selected, at: now) }
+        }
+        lastTick = counting ? now : nil
+        refreshUsage(at: now)
+    }
+
+    /// Minutes a day. `nil` is no limit.
+    func limit(for site: Site) -> Int? {
+        _ = usageStatus
+        return usage.limit(for: site)
+    }
+
+    func setLimit(_ minutes: Int?, for site: Site) {
+        usage.setLimit(minutes, for: site)
+        refreshUsage(at: .now)
+    }
+
+    func addTime(to site: Site, at now: Date = .now) {
+        usage.extend(site, at: now)
+        refreshUsage(at: now)
+    }
+
+    func minutes(on site: Site, days: Int, ending now: Date = .now) -> Int {
+        _ = usageStatus
+        return Int(usage.total(for: site, days: days, ending: now) / 60)
+    }
+
+    private func refreshUsage(at now: Date) {
+        for site in Site.allCases {
+            let status = usage.status(for: site, at: now)
+            guard status != usageStatus[site] else { continue }
+            usageStatus[site] = status
+            session(for: site).setCovered(status.isOver)
+        }
     }
 
     // MARK: - Filters

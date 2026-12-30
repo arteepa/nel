@@ -15,6 +15,8 @@ nel opens each site's mobile web page inside an app and hides the parts built to
 - **X:** For You, Explore, Who to follow, moving on to the next video, app prompts, ads.
 - **TikTok:** For You, Discover, LIVE, the grid under an opened video, suggested accounts and searches, app prompts. Opens on Following.
 
+nel also counts the time you spend on each site. You can give a site a daily limit: when the time is up, nel covers the site until the next day, with a button for 15 more minutes.
+
 Videos on all three sites start muted, also when you open one, until you turn the sound on. This has its own switch too.
 
 > Early and experimental. The sites change often, so filters can stop working. nel is not affiliated with Instagram, Meta, X, TikTok or ByteDance, and changing how their pages look may go against their terms. You use it with your own account, at your own risk.
@@ -25,6 +27,7 @@ Videos on all three sites start muted, also when you open one, until you turn th
 - nel has no server, no analytics and no third-party code. Besides the sites you open, it connects only to GitHub Pages, to check for new filters.
 - That check runs about once a day, and sooner if a filter breaks a page. It sends no cookies, no identifier and nothing about you or the sites you use. GitHub logs the IP address it comes from, as any web host does. You can turn it off in Settings.
 - The filters report rule names and counts to the app, never text or addresses with their query. See section 5 of [`docs/PLAN.md`](docs/PLAN.md).
+- The time you spend on each site is counted on your iPhone and stays there: seconds per site and day, kept for 30 days, with nothing about what you looked at.
 - The code is small enough to read in an afternoon. Please do.
 
 ## How filters update
@@ -97,7 +100,7 @@ The app's own tests run in the simulator from Xcode (scheme `Nel`).
 |---|---|
 | `App/` | The iPhone app (SwiftUI and `WKWebView`) |
 | `Lock/` | Blocking the real apps, only in the `NelLock` target |
-| `Packages/NelCore/` | Navigation rules, settings, filter updates and the `nel-filters` command |
+| `Packages/NelCore/` | Navigation rules, settings, time limits, filter updates and the `nel-filters` command |
 | `Packages/NelCore/Sources/NelCore/Resources/` | The filters (`filters.json`) and the engine that runs them (`engine.js`) |
 | `docs/PLAN.md` | Design, limits and what has been checked on the real sites |
 | `docs/BRAND.md` | Logo, colours, type, interface and voice |

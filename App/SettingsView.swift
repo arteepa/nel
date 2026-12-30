@@ -18,6 +18,7 @@ struct SettingsView: View {
                 #endif
                 ForEach(Site.allCases) { site in
                     Section {
+                        TimeRows(model: model, site: site)
                         ForEach(model.filters.filters(for: site)) { FilterRow(model: model, info: $0) }
                         clearButton(for: site)
                     } header: {
@@ -72,6 +73,26 @@ struct SettingsView: View {
             await model.session(for: site).signOutAndClearData()
             clearing = nil
         }
+    }
+}
+
+/// The site's daily limit and the time spent on it.
+private struct TimeRows: View {
+    let model: AppModel
+    let site: Site
+
+    private static let choices = [5, 10, 15, 20, 30, 45, 60, 90, 120]
+
+    var body: some View {
+        Picker("time.limit", selection: Binding(get: { model.limit(for: site) }, set: { model.setLimit($0, for: site) })) {
+            Text("time.limit.none").tag(Int?.none)
+            // A limit set some other way still shows.
+            ForEach(Set(Self.choices).union([model.limit(for: site)].compactMap { $0 }).sorted(), id: \.self) {
+                Text(verbatim: TimeText.minutes($0)).tag(Int?.some($0))
+            }
+        }
+        LabeledContent("time.today") { Text(verbatim: TimeText.minutes(model.usage(for: site).usedMinutes)).monospacedDigit() }
+        LabeledContent("time.week") { Text(verbatim: TimeText.minutes(model.minutes(on: site, days: 7))).monospacedDigit() }
     }
 }
 

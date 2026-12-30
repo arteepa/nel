@@ -700,3 +700,18 @@ What Home hides was also widened, at the user's request, from a sample of 200 po
 - **The row "Suggestions for you"** is a plain `div` between the posts, so `up` did not find it. `ig.suggested.block`. Instagram did not show the row again after the change, so this one is tested on the fixture alone.
 
 The event is not a finger's (`isTrusted` is false), like the taps of section 22. Tests: `InstagramFeedTests`, on `ig-feed.html`.
+
+## 25. Time on each site, and daily limits (2026-12-29)
+
+The user asked for the time spent on each site to be counted, with a limit and a way to ask for 15 more minutes, as Screen Time does.
+
+- **Counted by nel, not by Screen Time.** An app cannot read Screen Time's numbers: it can only show them in a view that an extension draws. That needs Family Controls too, which `Nel` does not have. nel already knows which site is showing.
+- **What counts.** A second counts when the app is in front, Settings is closed and the site is not covered. `RootView` calls `AppModel.tick` once a second; a gap of more than 5 s is dropped, since the app was suspended. Sound that plays with the app in the background is not counted.
+- **What is stored.** `UsageStore` (NelCore) keeps seconds per site and day in `UserDefaults`, for 30 days, and nothing about the pages. A day is the iPhone's calendar day.
+- **Limits are per site** (the user's decision), in minutes a day, set in Settings. No limit is the default.
+- **When the time is up** `LimitView` covers the site and its media is suspended. A covered site loads nothing. The other sites stay open.
+- **15 more minutes.** The button works 10 s after the screen appears, so that asking is a decision. The screen says how much extra time was added today. The extra time ends with the day. If the time used is already past the limit (the limit was lowered), the 15 minutes count from now.
+- **The bar** shows the time left on a site with a limit, in the accent colour for the last 5 minutes, and the time spent today on one without.
+- **Not done.** The limit holds inside nel only: Safari still opens the sites, and raising the limit in Settings has no wait.
+
+Tests: `UsageStoreTests` (NelCore), `TimeLimitTests` (app).

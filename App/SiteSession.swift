@@ -44,6 +44,8 @@ final class SiteSession {
     let site: Site
     private(set) var webView: WKWebView?
     private(set) var isPaused = false
+    /// The day's time is up and the page is behind a screen: it plays nothing.
+    @ObservationIgnored private var isCovered = false
     private(set) var toast: Toast?
     var showsSignInNotice = false
     var failure: Failure?
@@ -90,6 +92,7 @@ final class SiteSession {
         let coordinator = SiteCoordinator(session: self)
         let webView = WebViewFactory.make(site: site, dataStore: dataStore, script: next.userScript, handler: coordinator)
         coordinator.attach(to: webView)
+        if isCovered { webView.setAllMediaPlaybackSuspended(true) }
         self.coordinator = coordinator
         self.webView = webView
         return webView
@@ -97,6 +100,13 @@ final class SiteSession {
 
     func pauseMedia() {
         webView?.pauseAllMediaPlayback()
+    }
+
+    func setCovered(_ covered: Bool) {
+        guard covered != isCovered else { return }
+        isCovered = covered
+        if covered { webView?.endEditing(true) }
+        webView?.setAllMediaPlaybackSuspended(covered)
     }
 
     /// Drops the web view too, so neither the open page nor its history survives.

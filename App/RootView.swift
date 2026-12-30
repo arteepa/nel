@@ -8,14 +8,17 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var session: SiteSession { model.current }
+    private var timeIsUp: Bool { model.usage(for: model.selected).isOver }
 
     var body: some View {
         @Bindable var session = session
         ZStack(alignment: .top) {
             WebViewContainer(webView: session.webView)
                 .ignoresSafeArea(pageRegions, edges: pageEdges)
-                .accessibilityHidden(session.failure != nil)
-            if let failure = session.failure {
+                .accessibilityHidden(session.failure != nil || timeIsUp)
+            if timeIsUp {
+                LimitView(model: model, site: session.site)
+            } else if let failure = session.failure {
                 FailureView(failure: failure, site: session.site, retry: session.retry) {
                     session.openHomeInSafari()
                 }
@@ -43,11 +46,13 @@ struct RootView: View {
             Text("notice.sso.message \(session.site.displayName)")
         }
         .onAppear(perform: start)
-        .onChange(of: model.selected) { model.current.activate() }
+        .task(id: scenePhase == .active) { await countTime(inFront: scenePhase == .active) }
+        .onChange(of: model.selected) { showSite() }
+        .onChange(of: timeIsUp) { showSite() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             openRequestedSite()
-            model.current.activate()
+            showSite()
             Task { await model.checkFilters() }
         }
     }
@@ -64,6 +69,20 @@ struct RootView: View {
         session.diagnostics.route == .stories ? .all : .container
     }
 
+    /// A covered site loads nothing until it has time again.
+    private func showSite() {
+        if !timeIsUp { model.current.activate() }
+    }
+
+    /// Time counts while a site is showing: the app in front and Settings closed.
+    private func countTime(inFront: Bool) async {
+        while inFront, !Task.isCancelled {
+            model.tick(counting: !showsSettings)
+            try? await Task.sleep(for: .seconds(1))
+        }
+        model.tick(counting: false)
+    }
+
     private func start() {
         Task { await model.checkFilters() }
         #if DEBUG
@@ -73,7 +92,7 @@ struct RootView: View {
         }
         #endif
         openRequestedSite()
-        model.current.activate()
+        showSite()
     }
 
     /// Shows the site whose block screen opened nel, if one did.
