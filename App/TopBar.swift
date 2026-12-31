@@ -15,12 +15,11 @@ struct TopBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            wordmark
-            Spacer(minLength: 0)
-            siteMenu
-            Spacer(minLength: 0)
             menu
+            Spacer(minLength: 0)
+            reload
         }
+        .overlay { siteMenu }
         .padding(.horizontal, 8)
         .frame(minHeight: 44)
         .background(.bar)
@@ -94,22 +93,12 @@ struct TopBar: View {
         model.usage(for: model.selected).remainingMinutes.map { $0 <= 5 } ?? false
     }
 
-    /// As wide as the menu button with its margin, so the site's name stays centred.
-    private var wordmark: some View {
-        Image("Wordmark")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 36)
-            .padding(.leading, 8)
-            .accessibilityHidden(true)
-    }
-
+    /// The wordmark opens the menu. The arrow beside it says so, as the one by the site's name does.
     private var menu: some View {
         Menu {
             Section {
                 Button("menu.back", systemImage: "chevron.backward", action: session.goBack)
                     .disabled(!session.canGoBack)
-                Button("menu.reload", systemImage: "arrow.clockwise", action: session.reload)
                 Button("menu.home", systemImage: "house", action: session.goHome)
                 if session.site == .x {
                     Button("menu.searchX", systemImage: "magnifyingglass") {
@@ -129,14 +118,37 @@ struct TopBar: View {
             }
             #endif
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
+            HStack(spacing: 6) {
+                Image("Wordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 36)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .tint(.primary)
+        .accessibilityLabel("bar.menu")
+        .accessibilityShowsLargeContentViewer {
+            Label("bar.menu", systemImage: "chevron.down")
+        }
+    }
+
+    private var reload: some View {
+        Button(action: session.reload) {
+            Image(systemName: "arrow.clockwise")
+                .font(.body.weight(.medium))
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
-        .accessibilityLabel("bar.menu")
+        .tint(.primary)
+        .accessibilityLabel("menu.reload")
         .accessibilityShowsLargeContentViewer {
-            Label("bar.menu", systemImage: "ellipsis.circle")
+            Label("menu.reload", systemImage: "arrow.clockwise")
         }
     }
 
